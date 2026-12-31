@@ -1,0 +1,6 @@
+<!-- Keep the v26 qualifier so the optimized APK retains the adaptive layer alongside the PNGs. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/black" />
+    <foreground android:drawable="@drawable/launcher_whale" />
+    <monochrome android:drawable="@drawable/launcher_whale" />
+</adaptive-icon>
