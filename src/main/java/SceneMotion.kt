@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalWindowInfo
 import kotlinx.coroutines.delay
@@ -52,7 +53,10 @@ import kotlinx.coroutines.flow.collectLatest
     }
     Box(modifier.clipToBounds().then(pan)) {
         Canvas(Modifier.matchParentSize().graphicsLayer()) {
-            gallery(look, 12f) { drawImage(hall, dstOffset = IntOffset.Zero, filterQuality = FilterQuality.None) }
+            gallery(look, 12f) {
+                drawImage(hall, dstOffset = IntOffset.Zero, filterQuality = FilterQuality.None)
+                if (yard && !animate) hoist(0)
+            }
         }
         if (animate) SceneMotion(Theme.Works, yard) { look }
         Canvas(Modifier.matchParentSize().graphicsLayer()) {
@@ -87,10 +91,22 @@ private inline fun DrawScope.gallery(look: Float, depth: Float, draw: DrawScope.
             }
         }
     }
+    val drives = if (theme == Theme.Works) ImageBitmap.imageResource(R.drawable.works_drives) else null
     Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-        if (frame < 0) return@Canvas
-        if (theme == Theme.Works) {
-            gallery(look(), 12f) { if (alternate) shipyard(frame) else mill(frame) }
+        if (frame < 0) {
+            if (theme == Theme.Works && alternate) gallery(look(), 12f) { hoist(0) }
+            return@Canvas
+        }
+        if (drives != null) {
+            gallery(look(), 12f) {
+                if (alternate) shipyard(frame) else mill(frame)
+                // Twelve 48 px columns. The smaller winch drive sits below the mill drive.
+                val side = if (alternate) 32 else 48
+                drawImage(drives, srcOffset = IntOffset(frame % 12 * 48, if (alternate) 48 else 0),
+                    srcSize = IntSize(side, side), dstSize = IntSize(side, side),
+                    dstOffset = if (alternate) IntOffset(528, 249) else IntOffset(320, 126),
+                    filterQuality = FilterQuality.None)
+            }
             return@Canvas
         }
         val width = if (theme == Theme.Frost) 160 else 200
@@ -243,6 +259,10 @@ private fun DrawScope.frost(t: Int, garden: Boolean) {
 }
 
 private fun DrawScope.mill(t: Int) {
+    for (i in 0..2) {
+        val step = (t + i * 6) % 18
+        block(355 - step * 2, 162 + step * 2 + step * step / 27, Color(0xffd38b87), 9 + step * 2 / 3, 1)
+    }
     val heat = .06f + .015f * (t * 7 % 5)
     drawCircle(ember.copy(heat), 26f, Offset(482f, 229f))
     for (i in 0..15) {
@@ -260,7 +280,28 @@ private fun DrawScope.mill(t: Int) {
     }
 }
 
+private fun DrawScope.hoist(t: Int) {
+    // Ease into each stop, leaving the beam suspended above the deck.
+    val y = 94 + (24 * kotlin.math.cos((t % 96) * Math.PI / 48)).toInt()
+    val dark = Color(0xff080f16)
+    val steel = Color(0xff688da0)
+    for (side in -1..1 step 2) {
+        block(442 + side * 2, 56, dark, 1, y - 56)
+        drawLine(dark, Offset(442f, y + 5f), Offset(442f + side * 16, y + 17f), 1.5f)
+    }
+    block(438, y, dark, 9, 7)
+    block(439, y + 1, Color(0xffb7af79), 7, 3)
+    block(419, y + 17, dark, 47, 8)
+    block(420, y + 18, steel, 45, 1)
+    block(422, y + 20, Color(0xff304658), 41, 3)
+    block(420, y + 23, steel, 45, 1)
+}
+
 private fun DrawScope.shipyard(t: Int) {
+    hoist(t)
+    for (i in 0..3) {
+        block(486, 249 + (t + i * 8) % 32, Color(0xffb7d4df).copy(.46f), 32, 1)
+    }
     for (i in 0..2) {
         val x = when (i) { 0 -> 457; 1 -> 548; else -> 586 }
         val y = when (i) { 0 -> 192; 1 -> 219; else -> 133 }
