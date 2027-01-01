@@ -235,7 +235,8 @@ class MainActivity : ComponentActivity() {
                             }
                             if (terra && sceneHeight >= 110.dp) {
                                 Cover(vm, Modifier.padding(top = 18.dp)
-                                    .widthIn(max = minOf(540.dp, sceneHeight * 2)).fillMaxWidth().aspectRatio(2f))
+                                    .widthIn(max = minOf(540.dp, sceneHeight * 2)).fillMaxWidth().aspectRatio(2f),
+                                    animate = !overlay && !visible && !menu && displayName != null && !vm.voice.active)
                             }
                         }
                     } else LazyColumn(Modifier.fillMaxSize().then(trackPress).anchorChat(list, follow,

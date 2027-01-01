@@ -146,7 +146,7 @@ val LocalAlternate = staticCompositionLocalOf { false }
     }
 }
 
-@Composable fun Cover(vm: ChatModel, modifier: Modifier, compact: Boolean = false) {
+@Composable fun Cover(vm: ChatModel, modifier: Modifier, compact: Boolean = false, animate: Boolean = false) {
     val theme = LocalTheme.current
     val frost = theme == Theme.Frost
     val other = LocalAlternate.current
@@ -160,7 +160,10 @@ val LocalAlternate = staticCompositionLocalOf { false }
         Crossfade(other, modifier.clickable(role = Role.Button, onClickLabel = "Сменить локацию") {
             vm.set(theme.artKey, !other)
         }.semantics { contentDescription = name }, label = "biome") { cave ->
-            PixelScene(theme, cave, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize()) {
+                PixelScene(theme, cave, Modifier.matchParentSize())
+                if (animate && cave == other) TerraMotion(cave)
+            }
         }
         return
     }
