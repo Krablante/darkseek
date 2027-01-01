@@ -23,6 +23,7 @@ val providerKey = stringPreferencesKey("provider")
 val effortKey = stringPreferencesKey("effort")
 val promptKey = stringPreferencesKey("prompt")
 val sizeKey = floatPreferencesKey("size")
+val themeKey = stringPreferencesKey("theme")
 val scaleKey = intPreferencesKey("uiPercent") // Missing or zero follows the chat text size.
 val currentKey = stringPreferencesKey("current")
 val searchKey = booleanPreferencesKey("persistentSearch") // Absent until the user accepts the notice.

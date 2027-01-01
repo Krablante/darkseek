@@ -15,19 +15,6 @@ import androidx.compose.ui.graphics.vector.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.*
 
-val Blue = Color(0xff4d6bfe)
-val Accent = Color(0xffa1baff)
-val Selected = Color(0xff20345a)
-val Panel = Color(0xff1b1c20)
-val HistoryBackground = Color(0xff101114)
-val Raised = Color(0xff292b31)
-val Line = Color(0xff393b43)
-val Ink = Color(0xfff3f4f7)
-val Muted = Color(0xffa7abb6)
-val Danger = Color(0xffff918c)
-val Round = RoundedCornerShape(20.dp)
-val Inset = RoundedCornerShape(14.dp)
-
 // One 5% step per two text sizes. At 12 sp the controls use 80%, at 16 sp 90%.
 fun interfacePercent(size: Int, manual: Int): Int = if (manual > 0) manual.coerceIn(70, 110)
     else (50 + (size + 1) / 2 * 5).coerceIn(70, 95)
@@ -50,15 +37,6 @@ val Float.chatSp: TextUnit
 // Small glyphs still need room for a finger. Do not scale the minimum hit area down with the artwork.
 val Int.deviceDp: Dp
     @Composable @ReadOnlyComposable get() = (this * LocalDeviceDensity.current.density / LocalDensity.current.density).dp
-
-val Night = darkColorScheme(
-    primary = Accent, onPrimary = Color(0xff0c2044), primaryContainer = Selected, onPrimaryContainer = Accent,
-    secondary = Accent, secondaryContainer = Selected, onSecondaryContainer = Accent,
-    background = Color.Black, onBackground = Ink, surface = Color.Black, onSurface = Ink,
-    surfaceContainer = Panel, surfaceContainerHigh = Panel, surfaceContainerHighest = Raised,
-    surfaceVariant = Raised, onSurfaceVariant = Muted, outline = Color(0xff666974), outlineVariant = Line,
-    error = Danger
-)
 
 // All paths use the same 24 dp grid and round terminals. Build once, outside composition.
 object Glyph {

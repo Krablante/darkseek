@@ -51,7 +51,7 @@ Russian is the default. Choose English or Ukrainian under **Настройки �
 
 ## Chat prompts
 
-Tap the blue pencil beside the sidebar search field to start a new chat. Before the first message, tap [**Промпт чата**](prompt.png) below the greeting. In an existing chat, use **⋯ → Промпт чата**.
+Tap the pencil beside the sidebar search field to start a new chat. Before the first message, tap [**Промпт чата**](prompt.png) below the greeting. In an existing chat, use **⋯ → Промпт чата**.
 
 Choose **Свой** to write instructions or import a UTF-8 `.md` file (up to 262,144 characters). Use **Взять за основу** to start from a copy of the shared prompt. Tap the checkmark to save. The prompt applies to future requests and retries on every branch of this chat. A chat with a prompt but no messages stays in history as a draft. A document icon marks chats with their own prompt.
 
@@ -62,7 +62,8 @@ To follow the shared prompt again, choose **Общий** and tap the checkmark. 
 Change or clear your name under **Настройки → Боковое меню → Имя**. Your name and avatar stay on the phone.
 
 - Hold a word in an answer and drag the selection handles. If the answer is still streaming, new text appears when you clear the selection. To copy part of a question or a passage with its Markdown syntax, choose **Выделить текст** in the message menu. The copy button above a code block copies just the code.
-- Under [**Настройки → Внешний вид**](appearance.png), the first slider sets chat text size from 6 to 23 (default 16). The second scales buttons, menus and labels from 70% to 110% in steps of 5%. The preview updates as you drag. Release the slider and return to the chat to see the result.
+- Under [**Настройки → Внешний вид**](appearance.png), choose **Чёрная** (default black), **Белая** (white), **Иней** (soft lilac and burgundy) or **Цех** (graphite and orange). The theme applies immediately to all chats and stays selected after a restart.
+- The first slider sets chat text size from 6 to 23 (default 16). The second scales buttons, menus and labels from 70% to 110% in steps of 5%. The preview updates as you drag. Release the slider and return to the chat to see the result.
 - **Авто** matches the controls to the text size. For example, size 12 gives 80% and size 16 gives 90%. Moving the second slider keeps the chosen scale even when you change text size. Tap **Авто** to link them again.
 
 To add a sidebar photo, open **Настройки → Боковое меню → Аватар**. Choose a photo, drag it into position and zoom with two fingers or the slider. Tap **Сохранить**. The cropped copy stays on your phone. Replace it here or tap the trash icon to return to a text-only row. The original stays in your gallery.

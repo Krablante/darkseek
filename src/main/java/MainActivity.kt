@@ -23,12 +23,12 @@ import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.*
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import androidx.core.view.WindowCompat
 import androidx.datastore.preferences.core.Preferences
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -43,12 +43,30 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(0), navigationBarStyle = SystemBarStyle.dark(0))
         setContent {
-            MaterialTheme(colorScheme = Night, shapes = Shapes(extraSmall = Inset, small = Inset, medium = Round)) {
-                Surface(Modifier.fillMaxSize()) {
-                    // A fixed Material line height leaves very large gaps in smaller text.
-                    ProvideTextStyle(LocalTextStyle.current.copy(lineHeight = 1.35.em, letterSpacing = 0.01.em)) {
-                        Home(model)
-                    }
+            val prefs = model.prefs.collectAsState().value ?: return@setContent
+            val theme = Theme.entries.firstOrNull { it.id == prefs[themeKey] } ?: Theme.Black
+            LaunchedEffect(theme) {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = theme == Theme.White
+                    isAppearanceLightNavigationBars = theme == Theme.White
+                }
+            }
+            CompositionLocalProvider(LocalTheme provides theme) {
+                Home(model, prefs)
+            }
+        }
+    }
+}
+
+@Composable private fun Home(vm: ChatModel, prefs: Preferences) {
+    val size = prefs[sizeKey] ?: 16f
+    val scale = interfacePercent(size.toInt(), prefs[scaleKey] ?: 0)
+    MaterialTheme(colorScheme = LocalTheme.current.scheme, shapes = Shapes(extraSmall = Inset, small = Inset, medium = Round)) {
+        Surface(Modifier.fillMaxSize()) {
+            // A fixed Material line height leaves very large gaps in smaller text.
+            ProvideTextStyle(LocalTextStyle.current.copy(lineHeight = 1.35.em, letterSpacing = 0.01.em)) {
+                CompositionLocalProvider(LocalDeviceDensity provides LocalDensity.current) {
+                    InterfaceScale(scale) { ChatScreen(vm, prefs, size) }
                 }
             }
         }
@@ -59,16 +77,6 @@ class MainActivity : ComponentActivity() {
     AlertDialog(close, title = { Text(title, fontSize = 19.sp) }, confirmButton = {
         TextButton({ close(); yes() }) { Text("Удалить", color = Danger) }
     }, dismissButton = { TextButton(close) { Text("Отмена") } })
-}
-
-@Composable private fun Home(vm: ChatModel) {
-    val prefs = vm.prefs.collectAsState().value ?: return
-    val size = prefs[sizeKey] ?: 16f
-    CompositionLocalProvider(LocalDeviceDensity provides LocalDensity.current) {
-        InterfaceScale(interfacePercent(size.toInt(), prefs[scaleKey] ?: 0)) {
-            ChatScreen(vm, prefs, size)
-        }
-    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -163,7 +171,7 @@ class MainActivity : ComponentActivity() {
             scaleY = scaleX
             shape = RoundedCornerShape((32 * fraction).dp)
             clip = fraction > 0f
-        }.background(Color.Black).systemBarsPadding().padding(bottom = with(density) { bottom.toDp() })) {
+        }.background(Paper).systemBarsPadding().padding(bottom = with(density) { bottom.toDp() })) {
             val short = maxHeight < 185.deviceDp
             val header = 50.dp.coerceAtLeast(42.deviceDp)
             val available = if (short) maxHeight else maxHeight - header
@@ -190,8 +198,9 @@ class MainActivity : ComponentActivity() {
                     if (vm.messages.isEmpty()) BoxWithConstraints(Modifier.align(Alignment.Center).offset { IntOffset(0, -lift() / 2) }) {
                         val showPrompt = maxHeight >= 190.dp
                         if (maxHeight >= 120.dp) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Image(painterResource(R.drawable.whale), "DeepSeek", Modifier.size(62.dp))
-                            Text("Чем могу помочь?", fontSize = 22.sp, fontWeight = FontWeight.Medium,
+                            Whale(Modifier.size(62.dp), "DeepSeek")
+                            Text("Чем могу помочь?", fontFamily = LocalTheme.current.titleFont,
+                                fontSize = 22.sp, fontWeight = FontWeight.Medium,
                                 letterSpacing = (-.45).sp, modifier = Modifier.padding(top = 10.dp))
                             if (showPrompt) {
                                 val custom = vm.chat.prompt != null
@@ -227,7 +236,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                Box(Modifier.offset { IntOffset(0, -lift()) }.background(Color.Black)) {
+                Box(Modifier.offset { IntOffset(0, -lift()) }.background(Paper)) {
                     Composer(vm, prefs[effortKey] ?: "high", size, prefs[searchKey], available)
                 }
             }

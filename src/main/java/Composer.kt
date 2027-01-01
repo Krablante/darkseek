@@ -64,11 +64,11 @@ import kotlinx.coroutines.*
             confirmButton = { TextButton({ vm.importError = null }) { Text("Понятно") } })
     }
     val ready = !vm.busy && (chat.draft.isNotBlank() || chat.attachments.isNotEmpty())
-    val shape = RoundedCornerShape(24.dp)
+    val shape = LocalTheme.current.composerShape
     var focused by remember { mutableStateOf(false) }
     val edge by animateColorAsState(when {
         voice.active -> Accent
-        focused -> Color(0xff515563)
+        focused -> if (LocalTheme.current == Theme.Black) Color(0xff515563) else LocalTheme.current.outline
         else -> Line
     }, tween(180), label = "composer")
     val auxiliary = (if (chat.attachments.isEmpty()) 0.dp else 80.dp) + (if (vm.editing == null) 0.dp else 40.dp)
@@ -190,7 +190,7 @@ import kotlinx.coroutines.*
 
 @Composable private fun Send(vm: ChatModel, ready: Boolean) {
     val keyboard = LocalSoftwareKeyboardController.current
-    val sendColor by animateColorAsState(if (ready || vm.streaming) Blue else Line, tween(160), label = "send")
+    val sendColor by animateColorAsState(if (ready || vm.streaming) ActionFill else Line, tween(160), label = "send")
     IconButton({ if (vm.streaming) vm.stop() else { keyboard?.hide(); vm.send() } },
         Modifier.size(48.dp.coerceAtLeast(38.deviceDp)), enabled = vm.streaming || ready) {
         Box(Modifier.size(35.dp).background(sendColor, CircleShape), contentAlignment = Alignment.Center) {
@@ -228,13 +228,14 @@ private fun Dictation.duration() = "%d:%02d".format(seconds / 60, seconds % 60)
                     delay(90)
                 }
             }
+            val wave = Accent
             Canvas(Modifier.weight(1f).padding(horizontal = 14.dp).height(28.dp)) {
                 val step = 5.dp.toPx()
                 val count = (this.size.width / step).toInt().coerceAtMost(64)
                 for (i in 0 until count) {
                     val x = (i + .5f) * step
                     val h = 1.dp.toPx() + (bars.getOrNull(bars.size - count + i) ?: 0f) * center.y * .88f
-                    drawLine(Accent, androidx.compose.ui.geometry.Offset(x, center.y - h),
+                    drawLine(wave, androidx.compose.ui.geometry.Offset(x, center.y - h),
                         androidx.compose.ui.geometry.Offset(x, center.y + h), 2.5.dp.toPx(), StrokeCap.Round)
                 }
             }
@@ -244,7 +245,7 @@ private fun Dictation.duration() = "%d:%02d".format(seconds / 60, seconds % 60)
                 }
             }
             IconButton({ voice.stop() }) {
-                Box(Modifier.size(35.dp).background(Blue, CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(35.dp).background(ActionFill, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Glyph.Check, "Завершить диктовку", Modifier.size(20.dp), tint = Color.White)
                 }
             }

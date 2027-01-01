@@ -1,0 +1,91 @@
+package com.krablante.darkseek
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+
+enum class Theme(
+    val id: String, val label: String,
+    val paper: Color, val history: Color, val panel: Color, val raised: Color, val line: Color,
+    val ink: Color, val muted: Color, val accent: Color, val action: Color, val selected: Color,
+    val outline: Color, val danger: Color, radius: Int, inset: Int, composer: Int
+) {
+    Black("black", "Чёрная",
+        Color.Black, Color(0xff101114), Color(0xff1b1c20), Color(0xff292b31), Color(0xff393b43),
+        Color(0xfff3f4f7), Color(0xffa7abb6), Color(0xffa1baff), Color(0xff4d6bfe), Color(0xff20345a),
+        Color(0xff666974), Color(0xffff918c), 20, 14, 24),
+    White("white", "Белая",
+        Color.White, Color(0xfff7f8fc), Color(0xfff1f3f8), Color(0xffe3e7f0), Color(0xffc5cbd9),
+        Color(0xff151923), Color(0xff50596c), Color(0xff173ea9), Color(0xff3859dc), Color(0xffd4e1ff),
+        Color(0xff747c90), Color(0xffb21c32), 20, 14, 24),
+    Frost("frost", "Иней",
+        Color(0xff15121c), Color(0xff1c1824), Color(0xff292333), Color(0xff3b3044), Color(0xff57495f),
+        Color(0xfffaf5ff), Color(0xffc8bed2), Color(0xffe1d5ff), Color(0xffa34569), Color(0xff5d2946),
+        Color(0xff9789a9), Color(0xffffa5b9), 28, 21, 32),
+    Works("works", "Цех",
+        Color(0xff141514), Color(0xff1a1b19), Color(0xff242523), Color(0xff333531), Color(0xff484b45),
+        Color(0xfff5f4eb), Color(0xffb7bbb2), Color(0xffffa179), Color(0xffc34012), Color(0xff502919),
+        Color(0xff858980), Color(0xffff8791), 10, 6, 12);
+
+    val groupShape = RoundedCornerShape(radius.dp)
+    val insetShape = RoundedCornerShape(inset.dp)
+    val composerShape = RoundedCornerShape(composer.dp)
+    val bubble = RoundedCornerShape((radius - 1).dp, (radius - 1).dp, (radius / 3 + 1).dp, (radius - 1).dp)
+    val titleFont get() = when (this) {
+        Frost -> FontFamily.Serif
+        Works -> FontFamily.Monospace
+        else -> null
+    }
+    val scheme by lazy {
+        val base = if (this == White) lightColorScheme() else darkColorScheme()
+        base.copy(primary = accent, onPrimary = if (this == Black) Color(0xff0c2044) else paper,
+            primaryContainer = selected, onPrimaryContainer = accent, secondary = accent,
+            secondaryContainer = selected, onSecondaryContainer = accent,
+            background = paper, onBackground = ink, surface = paper, onSurface = ink, surfaceTint = accent,
+            surfaceContainerLow = history, surfaceContainer = panel, surfaceContainerHigh = panel,
+            surfaceContainerHighest = raised, surfaceVariant = raised, onSurfaceVariant = muted,
+            outline = outline, outlineVariant = line, error = danger)
+    }
+}
+
+val LocalTheme = staticCompositionLocalOf { Theme.Black }
+val Paper @Composable get() = LocalTheme.current.paper
+val ActionFill @Composable get() = LocalTheme.current.action
+val Accent @Composable get() = LocalTheme.current.accent
+val Selected @Composable get() = LocalTheme.current.selected
+val Panel @Composable get() = LocalTheme.current.panel
+val HistoryBackground @Composable get() = LocalTheme.current.history
+val Raised @Composable get() = LocalTheme.current.raised
+val Line @Composable get() = LocalTheme.current.line
+val Ink @Composable get() = LocalTheme.current.ink
+val Muted @Composable get() = LocalTheme.current.muted
+val Danger @Composable get() = LocalTheme.current.danger
+val Round @Composable get() = LocalTheme.current.groupShape
+val Inset @Composable get() = LocalTheme.current.insetShape
+
+@Composable fun Whale(modifier: Modifier, description: String? = null) {
+    val theme = LocalTheme.current
+    val mark = when (theme) {
+        Theme.Frost -> modifier.drawBehind {
+            drawCircle(Brush.radialGradient(listOf(theme.accent.copy(alpha = .2f), Color.Transparent),
+                radius = size.width * 1.6f), radius = size.width * 1.6f)
+        }
+        Theme.Works -> modifier.drawBehind {
+            for (side in listOf(-1, 1)) for (x in 0..5) for (y in -2..2) {
+                drawCircle(if (x == 0 && y == 0) theme.accent else theme.line, 1.4.dp.toPx(),
+                    center + Offset(side * (size.width * .75f + (x * 7).dp.toPx()), (y * 7).dp.toPx()))
+            }
+        }
+        else -> modifier
+    }
+    Image(painterResource(R.drawable.whale), description, mark,
+        colorFilter = if (theme == Theme.Frost || theme == Theme.Works) ColorFilter.tint(theme.accent) else null)
+}

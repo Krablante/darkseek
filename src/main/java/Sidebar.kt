@@ -57,7 +57,7 @@ import kotlinx.coroutines.*
                 }
             })
         FilledIconButton({ focus.clearFocus(); vm.open(); close() }, Modifier.size(height), enabled = !vm.busy,
-            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Blue, contentColor = Color.White)) {
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = ActionFill, contentColor = Color.White)) {
             Icon(Glyph.NewChat, "Новый чат", Modifier.size(21.dp))
         }
     }

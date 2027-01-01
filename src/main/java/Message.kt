@@ -7,7 +7,6 @@ import org.json.JSONArray
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
@@ -70,7 +69,7 @@ import androidx.compose.ui.window.DialogProperties
             if (m.user && m.text.isNotEmpty()) {
                 var full by remember { mutableStateOf(false) }
                 val long = m.text.length > 450 || m.text.count { it == '\n' } > 9
-                Column(Modifier.widthIn(max = 340.deviceDp).clip(RoundedCornerShape(19.dp, 19.dp, 7.dp, 19.dp)).background(Raised)
+                Column(Modifier.widthIn(max = 340.deviceDp).clip(LocalTheme.current.bubble).background(Raised)
                     .combinedClickable(onLongClick = { menu = true }, onClick = {
                         if (long) { if (!full) onExpand(); full = !full } else menu = true
                     })
@@ -127,7 +126,7 @@ import androidx.compose.ui.window.DialogProperties
     selectionText?.let { text ->
         // A short AlertDialog leaves no room above the selection for Android's toolbar.
         Dialog({ selectionText = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Surface(Modifier.fillMaxSize(), color = Color.Black) {
+            Surface(Modifier.fillMaxSize(), color = Paper) {
                 Column(Modifier.systemBarsPadding()) {
                     Row(Modifier.heightIn(min = 54.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Выделить текст", Modifier.weight(1f))
@@ -148,7 +147,7 @@ import androidx.compose.ui.window.DialogProperties
     val tint = if (title == null) Muted else Accent
     Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
         HorizontalDivider(color = Raised)
-        Row(Modifier.widthIn(max = 304.deviceDp).background(Color.Black).padding(horizontal = 8.dp)
+        Row(Modifier.widthIn(max = 304.deviceDp).background(Paper).padding(horizontal = 8.dp)
             .clip(Inset).clickable(enabled = title != null && !vm.busy && !vm.voice.active && vm.editing == null,
                 onClickLabel = "Открыть исходный чат") { vm.open(source) }
             .heightIn(min = 38.deviceDp).padding(horizontal = 6.dp),
@@ -167,8 +166,9 @@ private val paragraphBreak = Regex("""\r?\n(?:[ \t]*\r?\n)+""")
     val paragraphs = remember(text) { text.trim().split(paragraphBreak) }
     val gap = with(LocalDensity.current) { (size * .55f).chatSp.toDp() }
     SelectionContainer {
+        val rule = Line
         Column(Modifier.padding(start = 8.dp, bottom = gap).drawBehind {
-            drawLine(Line, Offset.Zero, Offset(0f, this.size.height), 2.dp.toPx(), StrokeCap.Round)
+            drawLine(rule, Offset.Zero, Offset(0f, this.size.height), 2.dp.toPx(), StrokeCap.Round)
         }.padding(start = 13.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
             for (paragraph in paragraphs) {
                 Text(paragraph, color = Muted, fontSize = size.chatSp, lineHeight = (size * 1.35f).chatSp)
@@ -208,7 +208,7 @@ fun openLink(context: Context, address: String) {
                 Row(Modifier.fillMaxWidth().clip(Inset).clickable { openLink(context, url) }.heightIn(min = 48.dp).padding(vertical = 10.dp)) {
                     Text("${i+1}", Modifier.width(28.dp), color = Accent)
                     Column {
-                        Text(item.getString("title"), color = Color.White, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(item.getString("title"), color = Ink, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text("${url.toUri().host} · " + if (item.getBoolean("read")) "страница" else "фрагмент",
                             color = Muted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

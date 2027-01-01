@@ -57,7 +57,7 @@ import java.text.NumberFormat
                         .clip(Round).then(open), contentScale = ContentScale.Crop)
                     if (remove != null) IconButton({ remove(item) }, Modifier.align(Alignment.TopEnd).size(38.dp)) {
                         Icon(Glyph.Close, "Убрать фото", Modifier.size(25.dp).background(Color.Black.copy(alpha = .78f), CircleShape)
-                            .padding(5.dp), tint = Ink)
+                            .padding(5.dp), tint = Color.White)
                     }
                 }
             } else {
@@ -109,7 +109,7 @@ import java.text.NumberFormat
         }
     }
     Dialog(close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = Color.Black) {
+        Surface(Modifier.fillMaxSize(), color = Paper) {
             Column(Modifier.systemBarsPadding()) {
                 val parts = chunks
                 val canFormat = markdown && parts?.size == 1

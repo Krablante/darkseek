@@ -49,12 +49,14 @@ private fun blockSpacing(code: Boolean) = LineHeightSpan { text, start, end, _, 
     }
 }
 
-private fun renderer(context: Context, sizePx: Float) = Markwon.builder(context)
+private val Theme.codePaper get() = if (this == Theme.Black) Color(0xff181819) else panel
+
+private fun renderer(context: Context, sizePx: Float, theme: Theme) = Markwon.builder(context)
     .usePlugin(MarkwonInlineParserPlugin.create())
     .usePlugin(StrikethroughPlugin.create())
     .usePlugin(TablePlugin.create(TableTheme.buildWithDefaults(context).tableCellPadding((sizePx * .25f).toInt()).build()))
     .usePlugin(JLatexMathPlugin.create(sizePx) {
-        it.executorService(mathPool).inlinesEnabled(true).errorHandler { _, _ -> null }.theme().textColor(android.graphics.Color.WHITE)
+        it.executorService(mathPool).inlinesEnabled(true).errorHandler { _, _ -> null }.theme().textColor(theme.ink.toArgb())
     })
     .usePlugin(object : AbstractMarkwonPlugin() {
         override fun afterRender(node: Node, visitor: MarkwonVisitor) {
@@ -62,15 +64,24 @@ private fun renderer(context: Context, sizePx: Float) = Markwon.builder(context)
         }
         override fun configureTheme(builder: MarkwonTheme.Builder) {
             builder.blockMargin((sizePx * 1.2f).toInt()).bulletWidth((sizePx * .32f).toInt().coerceAtLeast(2))
-                .linkColor(0xff91afff.toInt()).codeBackgroundColor(0xff28282a.toInt())
-                .codeBlockBackgroundColor(0xff181819.toInt()).headingBreakHeight(0)
+                .linkColor(if (theme == Theme.Black) 0xff91afff.toInt() else theme.accent.toArgb())
+                .codeBackgroundColor(if (theme == Theme.Black) 0xff28282a.toInt() else theme.raised.toArgb())
+                .codeBlockBackgroundColor(theme.codePaper.toArgb()).headingBreakHeight(0)
                 .headingTextSizeMultipliers(floatArrayOf(1.35f,1.24f,1.15f,1.1f,1f,1f))
+            if (theme != Theme.Black) builder.blockQuoteColor(theme.accent.copy(alpha = .65f).toArgb())
         }
         override fun configureConfiguration(builder: MarkwonConfiguration.Builder) {
             builder.linkResolver { view, link -> openLink(view.context, link) }
             builder.syntaxHighlight { _, code -> SpannableString(code).apply {
                 for (match in tokens.findAll(code)) {
-                    val color = when { match.groups[1] != null -> 0xffa9d99c; match.groups[2] != null -> 0xffb9a2ff; else -> 0xffffb684 }
+                    val light = theme == Theme.White
+                    val color = when {
+                        match.groups[1] != null -> if (light) 0xff116638 else 0xffa9d99c
+                        match.groups[2] != null -> if (light) 0xff6234ad else 0xffb9a2ff
+                        light -> 0xff963814
+                        theme == Theme.Frost -> 0xffffa5cb
+                        else -> 0xffffb684
+                    }
                     setSpan(ForegroundColorSpan(color.toInt()), match.range.first, match.range.last + 1, 33)
                 }
             } }
@@ -87,7 +98,8 @@ private val markdownSyntax = Regex("""[\n`*_~#<>\[\\]|^\s*(?:[-+]|\d+[.)])\s""")
     }
     val context = LocalContext.current
     val sizePx = with(LocalDeviceDensity.current) { size.sp.toPx() }
-    val engine = remember(sizePx) { renderer(context, sizePx) }
+    val theme = LocalTheme.current
+    val engine = remember(sizePx, theme) { renderer(context, sizePx, theme) }
     val gap = with(LocalDensity.current) { (size * .55f).coerceIn(4f, 10f).chatSp.toDp() }
     val blocks = remember(text) { fences.findAll(text).toList() }
     Column {
@@ -98,7 +110,7 @@ private val markdownSyntax = Regex("""[\n`*_~#<>\[\\]|^\s*(?:[-+]|\d+[.)])\s""")
             val prose = text.substring(start, block?.range?.first ?: text.length).trim('\n')
             if (prose.isNotBlank()) RichText(prose, size, engine, holdStream, streaming = holdStream != null && block == null)
             if (block == null) break
-            Column(Modifier.fillMaxWidth().padding(top = if (prose.isBlank()) 0.dp else gap).clip(Inset).background(Color(0xff181819))) {
+            Column(Modifier.fillMaxWidth().padding(top = if (prose.isBlank()) 0.dp else gap).clip(Inset).background(theme.codePaper)) {
                 Row(Modifier.fillMaxWidth().background(Raised).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(block.groupValues[1].ifBlank { "Код" }, Modifier.weight(1f), color = Ink, fontSize = 13.sp)
                     Action(Glyph.Copy, "Копировать код", Muted, diameter = 40.dp) {
@@ -135,7 +147,6 @@ private class SelectableText(context: Context) : TextView(context) {
     init {
         breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_SIMPLE
         includeFontPadding = false
-        setTextColor(0xffeeeeee.toInt())
         setLineSpacing(0f, 1.15f)
         setTextIsSelectable(true)
         setTextClassifier(TextClassifier.NO_OP) // Don't expand a word into a suggested entity.
@@ -205,7 +216,11 @@ private class SelectableText(context: Context) : TextView(context) {
     }
     val result = rendered
     if (result == null) return
+    val theme = LocalTheme.current
     AndroidView(factory = ::SelectableText, modifier = Modifier.fillMaxWidth(), update = { view ->
+        val ink = if (theme == Theme.Black) 0xffeeeeee.toInt() else theme.ink.toArgb()
+        if (view.currentTextColor != ink) view.setTextColor(ink)
+        view.highlightColor = theme.accent.copy(alpha = .3f).toArgb()
         view.hold = hold
         view.textSize = size
         // Parsing may have been in flight when the finger went down.

@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -28,7 +29,7 @@ import kotlin.math.roundToInt
 
 @Composable private fun Group(label: String, body: @Composable ColumnScope.() -> Unit) {
     Text(label, Modifier.padding(start = 10.dp, top = 18.dp, bottom = 8.dp), fontSize = 14.sp,
-        fontWeight = FontWeight.Medium, color = Muted)
+        fontWeight = FontWeight.Medium, fontFamily = LocalTheme.current.titleFont, color = Muted)
     Column(Modifier.fillMaxWidth().clip(Round).background(Panel).padding(horizontal = 16.dp, vertical = 9.dp), content = body)
 }
 
@@ -47,7 +48,7 @@ import kotlin.math.roundToInt
     val changed = trimmed != current.orEmpty()
     fun save() { if (changed) onSave(trimmed) }
     AlertDialog(onDismissRequest = onDismiss, containerColor = Panel,
-        icon = if (firstRun) ({ Image(androidx.compose.ui.res.painterResource(R.drawable.whale), null, Modifier.size(48.dp)) }) else null,
+        icon = if (firstRun) ({ Whale(Modifier.size(48.dp)) }) else null,
         title = { Text(if (firstRun) "Как вас зовут?" else "Имя в меню", fontSize = 21.sp) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -277,14 +278,45 @@ import kotlin.math.roundToInt
     if (downloading) LinearProgressIndicator(progress = { update.percent / 100f }, modifier = Modifier.fillMaxWidth(), color = Accent, trackColor = Raised)
 }
 
+@Composable private fun ThemePicker(choose: (Theme) -> Unit) {
+    val theme = LocalTheme.current
+    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup().padding(bottom = 10.dp)) {
+        val columns = if (maxWidth >= 160.dp + with(LocalDensity.current) { 110.sp.toDp() }) 2 else 1
+        Column {
+            for (pair in Theme.entries.chunked(columns)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (item in pair) {
+                        val active = item == theme
+                        Row(Modifier.weight(1f).padding(vertical = 3.dp).clip(Inset)
+                            .background(if (active) Selected else Paper)
+                            .border(1.dp, if (active) Accent else Line, Inset)
+                            .selectable(active, role = Role.RadioButton) { choose(item) }
+                            .heightIn(min = 44.deviceDp).padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Canvas(Modifier.size(22.dp).border(1.dp, item.outline, CircleShape)) {
+                                drawCircle(item.paper)
+                                drawArc(item.action, -45f, 180f, useCenter = true)
+                                drawArc(item.accent, 135f, 90f, useCenter = true)
+                            }
+                            Text(item.label, Modifier.weight(1f), color = if (active) Accent else Ink, fontSize = 14.sp)
+                            if (active) Icon(Glyph.Check, null, Modifier.size(16.dp), tint = Accent)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable private fun Appearance(vm: ChatModel, savedSize: Int, savedScale: Int) {
     var size by remember(savedSize) { mutableIntStateOf(savedSize) }
     var manual by remember(savedScale) { mutableIntStateOf(savedScale) }
     val percent = interfacePercent(size, manual)
     Group("Внешний вид") {
+        ThemePicker { vm.set(themeKey, it.id) }
         // Only remeasure the preview as the thumb moves. Apply to the app on release.
         val previewHeight = with(LocalDeviceDensity.current) { 31.sp.toDp().value.roundToInt() + 68 }
-        Box(Modifier.fillMaxWidth().height(previewHeight.deviceDp).clip(Inset).background(Color.Black),
+        Box(Modifier.fillMaxWidth().height(previewHeight.deviceDp).clip(Inset).background(Paper),
             contentAlignment = Alignment.Center) {
             InterfaceScale(percent) {
                 Column(Modifier.padding(horizontal = 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -296,8 +328,8 @@ import kotlin.math.roundToInt
                             Spacer(Modifier.weight(1f))
                             Icon(Glyph.Plus, null, Modifier.size(21.dp))
                             Icon(Glyph.Mic, null, Modifier.padding(horizontal = if (compact) 14.dp else 22.dp).size(21.dp))
-                            Box(Modifier.size(35.dp).background(Blue, CircleShape), contentAlignment = Alignment.Center) {
-                                Icon(Glyph.Up, null, Modifier.size(20.dp))
+                            Box(Modifier.size(35.dp).background(ActionFill, CircleShape), contentAlignment = Alignment.Center) {
+                                Icon(Glyph.Up, null, Modifier.size(20.dp), tint = Color.White)
                             }
                         }
                     }
