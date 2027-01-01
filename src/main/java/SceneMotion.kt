@@ -9,7 +9,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalWindowInfo
 import kotlinx.coroutines.delay
@@ -32,18 +36,26 @@ import kotlinx.coroutines.flow.collectLatest
             }
         }
     }
+    val train = if (theme == Theme.Works && !alternate) ImageBitmap.imageResource(R.drawable.works_freight) else null
     Canvas(Modifier.fillMaxSize().graphicsLayer()) {
         if (frame < 0) return@Canvas
         val width = when (theme) {
             Theme.Frost -> 160
-            Theme.Works -> 240
+            Theme.Works -> 900
             else -> 200
         }
-        scale(size.width / width, size.height / (width / 2), Offset.Zero) {
+        val height = if (theme == Theme.Works) 360 else width / 2
+        val zoom = maxOf(size.width / width, size.height / height)
+        withTransform({
+            translate((size.width - width * zoom) / 2, (size.height - height * zoom) / 2)
+            scale(zoom, zoom, Offset.Zero)
+            // Industrial landmarks are measured from the central 600 px of the panorama.
+            if (theme == Theme.Works) translate(150f, 0f)
+        }) {
             when (theme) {
                 Theme.Terra -> if (alternate) grotto(frame) else forest(frame)
                 Theme.Frost -> frost(frame, alternate)
-                Theme.Works -> if (alternate) dam(frame) else steel(frame)
+                Theme.Works -> if (train == null) shipyard(frame) else mill(frame, train)
                 Theme.Charms -> if (alternate) alley(frame) else castle(frame)
                 else -> Unit
             }
@@ -183,59 +195,53 @@ private fun DrawScope.frost(t: Int, garden: Boolean) {
     spark(132, 28, (t + 23) % 49, snow)
 }
 
-private fun DrawScope.banner(t: Int, x: Int, y: Int) {
-    for (i in 10..28) {
-        val wave = kotlin.math.sin((i - t * 2) * .29).toFloat()
-        val top = y + (wave * i / 11).toInt()
-        block(x + i, top, if (wave < -.4f) Color(0xff931923) else Color(0xffc42120), 1, 10)
-        if (wave > .5f) block(x + i, top, Color(0xffec5225), 1, 2)
+private fun DrawScope.plume(t: Int, x: Int, y: Int) {
+    for (i in 0..7) {
+        val age = (t + i * 5) % 40
+        val left = x - age * 2 - 4
+        val top = y - 6 - kotlin.math.sqrt(age * 52f).toInt()
+        val shade = Color(0xff202532).copy((40 - age) / 80f)
+        block(left, top, shade, 8 + age / 3, 5 + age / 6)
+        block(left + 3, top - 2, shade, 4 + age / 3, 2)
     }
+    if (t % 22 < 6) block(x + 3, y - 2, ember, 2, 2)
 }
 
-private fun DrawScope.steel(t: Int) {
-    banner(t, 129, 17)
-    for (i in 0..11) {
-        val age = (t + i * 5) % 23
-        val x = (if (i < 6) 96 else 192) + age
-        val y = (if (i < 6) 24 else 17) - age / 2 - i % 4
-        block(x, y, Color(0xff101922).copy((23 - age) / 32f), 5 + age / 3, 4)
+private fun DrawScope.mill(t: Int, train: ImageBitmap) {
+    plume(t, 197, 56)
+    plume(t + 7, 226, 26)
+    plume(t + 11, 349, 43)
+    plume(t + 4, 376, 67)
+    for (i in 0..24) {
+        val age = (t + i * 7) % 18
+        block(291 + (i % 9 - 4) * age / 2, 227 - age * (18 + i % 5 - age) / 5,
+            if (age < 8) Color.White else ember, 1, 2)
     }
-    for (i in 0..9) {
-        val d = (t * 3 + i * 7) % 36
-        block(155 - d / 4 + i % 4, 46 + d, if (i % 2 == 0) gold else Color.White, 1, 5)
-    }
-    // Sparks fan out from the pool, then fall back under gravity.
-    for (i in 0..34) {
-        val age = (t + i * 7) % 19
-        val x = 148 + (i % 9 - 4) * age / 2
-        val y = 84 - age * (14 + i % 6 - age) / 3
-        if (y <= 85) block(x, y, if (age < 9) Color.White else ember, 1, 2)
-    }
-    spark(58, 17, t % 56, gold)
-    spark(42, 24, (t + 51) % 56, gold)
+    val x = (t * 4 + 462) % (900 + train.width) - train.width - 150
+    drawImage(train, dstOffset = IntOffset(x, 248), filterQuality = FilterQuality.None)
 }
 
-private val spillways = intArrayOf(10, 22, 36, 52, 71, 94, 121)
-
-private fun DrawScope.dam(t: Int) {
-    banner(t, 117, 5)
-    for (x in spillways) {
-        val top = 62 - x / 6
-        val height = 10 + x / 3
-        for (i in 0..4) {
-            val d = (t * 3 + i * 7 + x) % (height - 6)
-            val u = x + 4 + i * x / 36 - d / 7
-            block(u, top + 6 + d, ice.copy(.84f), 1, 2 + x / 30)
-            val spray = (t + i * 3 + x) % 9
-            block(u - spray, top + height - spray * (8 - spray) / 4, Color.White, 2, 2)
+private fun DrawScope.shipyard(t: Int) {
+    for (i in 0..39) {
+        val phase = (t + i * 7) % 22
+        val x = 211 + i * 31 % 166 + phase / 2
+        val light = when (i % 3) { 0 -> gold; 1 -> ember; else -> ice }
+        block(x, 237 + i * 13 % 62, light.copy((22 - phase) / 32f), 3 + i % 8)
+    }
+    for (i in 0..2) {
+        val x = when (i) { 0 -> 264; 1 -> 299; else -> 348 }
+        val age = (t + i * 13) % 42
+        if (age >= 19) continue
+        spark(x, 205, age, ice)
+        for (j in 0..10) {
+            val d = age - j / 2
+            if (d in 1..13) block(x + d * (j % 5 - 2) / 2, 205 + d * d / 6 - d * (j % 3) / 2, gold, 1, 2)
         }
     }
-    for (i in 0..15) {
-        val phase = (t + i * 7) % 22
-        block(20 + i * 31 % 87 - phase, 94 + i, ice.copy((22 - phase) / 30f), 7)
+    if (t % 24 < 8) {
+        block(218, 52, ember, 3, 2)
+        block(369, 52, ember, 3, 2)
     }
-    spark(53, 32, t % 42, gold)
-    spark(113, 15, (t + 15) % 49, gold)
 }
 
 private fun DrawScope.castle(t: Int) {

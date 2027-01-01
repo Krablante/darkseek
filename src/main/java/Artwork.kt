@@ -33,7 +33,7 @@ val LocalAlternate = staticCompositionLocalOf { false }
         Theme.Frost -> if (alternate) R.drawable.frost_garden else R.drawable.frost_window
         Theme.Charms -> if (alternate) R.drawable.charms_alley else R.drawable.charms_castle
         Theme.Terra -> if (alternate) R.drawable.terra_grotto else R.drawable.terra
-        else -> if (alternate) R.drawable.works_dam else R.drawable.works_steel
+        else -> if (alternate) R.drawable.works_yard else R.drawable.works_mill
     }
     Image(ImageBitmap.imageResource(art), null, modifier, contentScale = ContentScale.Crop,
         filterQuality = FilterQuality.None, alpha = alpha)
@@ -108,23 +108,6 @@ val LocalAlternate = staticCompositionLocalOf { false }
             for (side in listOf(-1, 1)) {
                 drawCircle(theme.accent.copy(.65f), 2.dp.toPx(), Offset(center.x + side * 21.dp.toPx(), top + 2.dp.toPx()))
             }
-        } else {
-            val origin = Offset(center.x, h * .38f)
-            val rays = Brush.radialGradient(listOf((if (alternate) theme.outline else theme.action).copy(.38f),
-                Color.Transparent), origin, radius)
-            val path = Path()
-            for (i in 0 until 24) {
-                path.moveTo(origin.x, origin.y)
-                for (j in 0..1) {
-                    val angle = (i + j * .42) * Math.PI / 12
-                    path.lineTo(origin.x + radius * kotlin.math.cos(angle).toFloat(),
-                        origin.y + radius * kotlin.math.sin(angle).toFloat())
-                }
-                path.close()
-            }
-            drawPath(path, rays)
-            drawRect(Brush.verticalGradient(0f to theme.paper, .21f to Color.Transparent,
-                .65f to Color.Transparent, 1f to theme.paper))
         }
     }
 }
@@ -146,6 +129,19 @@ val LocalAlternate = staticCompositionLocalOf { false }
     }
 }
 
+@Composable fun PromptChip(vm: ChatModel, modifier: Modifier = Modifier) {
+    val custom = vm.chat.prompt != null
+    val tint = if (custom) Accent else Muted
+    val chip = if (LocalTheme.current == Theme.Terra || LocalTheme.current == Theme.Works) Inset else CircleShape
+    Row(modifier.clip(chip).background(if (custom) Selected else Panel).slotFrame(custom).panelFinish(chip, custom)
+        .clickable(enabled = !vm.voice.active && !vm.busy, role = Role.Button) { vm.editPrompt(forChat = true) }
+        .heightIn(min = 38.dp).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(Glyph.File, null, Modifier.size(16.dp), tint = tint)
+        Text(if (custom) "Свой промпт" else "Промпт чата", fontSize = 14.sp, color = tint)
+    }
+}
+
 @Composable fun Cover(vm: ChatModel, modifier: Modifier, compact: Boolean = false, animate: Boolean = false) {
     val theme = LocalTheme.current
     val frost = theme == Theme.Frost
@@ -154,7 +150,7 @@ val LocalAlternate = staticCompositionLocalOf { false }
         Theme.Frost -> if (other) "Лунный сад" else "Зимнее окно"
         Theme.Charms -> if (other) "Косой переулок" else "Хогвартс"
         Theme.Terra -> if (other) "Кристальный грот" else "Ночной лес"
-        else -> if (other) "ДНЕПРОСТРОЙ" else "ПЕРВАЯ ПЛАВКА"
+        else -> if (other) "СУДОВЕРФЬ" else "КОМБИНАТ"
     }
     if (theme == Theme.Terra && !compact) {
         Crossfade(other, modifier.clickable(role = Role.Button, onClickLabel = "Сменить локацию") {
@@ -167,13 +163,15 @@ val LocalAlternate = staticCompositionLocalOf { false }
         }
         return
     }
+    val panorama = theme == Theme.Works && !compact
     val frame = when {
+        panorama -> RectangleShape
         compact -> Inset
         frost -> RoundedCornerShape(46, 46, 9, 9)
         theme == Theme.Charms -> RoundedCornerShape(26, 26, 6, 6)
         else -> CutCornerShape(topStart = 18.dp, bottomEnd = 18.dp)
     }
-    Box(modifier.clip(frame).border(1.dp, Accent.copy(alpha = .52f), frame)
+    Box(modifier.clip(frame).then(if (panorama) Modifier else Modifier.border(1.dp, Accent.copy(alpha = .52f), frame))
         .clickable(role = Role.Button, onClickLabel = "Сменить иллюстрацию") { vm.set(theme.artKey, !other) }) {
         Crossfade(other, Modifier.matchParentSize(), label = "illustration") { alternate ->
             Box(Modifier.fillMaxSize()) {
@@ -181,7 +179,23 @@ val LocalAlternate = staticCompositionLocalOf { false }
                 if (animate && alternate == other) SceneMotion(theme, alternate)
             }
         }
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(.82f))))
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+            (if (panorama) .75f else .45f) to Color.Transparent, 1f to Color.Black.copy(.82f))))
+        if (panorama) {
+            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.weight(1f).heightIn(min = 38.dp), verticalAlignment = Alignment.CenterVertically) {
+                    WorksMark(Modifier.size(28.dp))
+                    Text(name, Modifier.padding(start = 6.dp).weight(1f, fill = false).background(ActionFill)
+                        .padding(horizontal = 6.dp, vertical = 4.dp), color = Color.White, maxLines = 1,
+                        fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Icon(Glyph.Right, null, Modifier.size(19.dp), tint = Ink)
+                }
+                PromptChip(vm)
+            }
+            return@Box
+        }
         if (frost && !compact) Canvas(Modifier.matchParentSize()) {
             for (i in 1..6) {
                 val x = size.width * i / 24f

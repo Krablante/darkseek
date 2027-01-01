@@ -9,8 +9,8 @@ android {
     defaultConfig {
         minSdk = 29
         targetSdk = 36
-        versionCode = 33
-        versionName = "1.19.0"
+        versionCode = 34
+        versionName = "1.20.0"
     }
     buildFeatures { compose = true; buildConfig = true }
     sourceSets.getByName("main") {

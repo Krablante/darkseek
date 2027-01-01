@@ -202,12 +202,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
-                    if (vm.messages.isEmpty()) Backdrop(Modifier.matchParentSize())
+                    if (vm.messages.isEmpty() && theme != Theme.Works) Backdrop(Modifier.matchParentSize())
                     if (vm.messages.isEmpty()) BoxWithConstraints(Modifier.align(Alignment.Center).offset { IntOffset(0, -lift() / 2) }) {
                         val showPrompt = maxHeight >= 190.dp
                         val sceneHeight = maxHeight - 190.dp
                         val animateCover = !overlay && !visible && !menu && displayName != null && !vm.voice.active
-                        if (maxHeight >= 120.dp) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (theme == Theme.Works) {
+                            if (maxHeight >= 96.dp) Cover(vm, Modifier.fillMaxSize(), animate = animateCover)
+                            else ArtworkStrip(Modifier.fillMaxSize())
+                        } else if (maxHeight >= 120.dp) Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             when {
                                 terra -> BiomePicker(vm)
                                 theme.illustrated -> {
@@ -216,27 +219,13 @@ class MainActivity : ComponentActivity() {
                                             .widthIn(max = minOf(510.dp, sceneHeight * 2)).fillMaxWidth().aspectRatio(2f),
                                             animate = animateCover)
                                     }
-                                    Ornament(Modifier.padding(top = 14.dp).size(112.dp, if (theme == Theme.Works) 24.dp else 14.dp))
+                                    Ornament(Modifier.padding(top = 14.dp).size(112.dp, 14.dp))
                                 }
                                 else -> Whale(Modifier.size(62.dp), "DeepSeek")
                             }
-                            Text(if (theme == Theme.Works) "ЧЕМ МОГУ ПОМОЧЬ?" else "Чем могу помочь?", fontFamily = theme.titleFont,
-                                fontSize = 22.sp, fontWeight = if (theme == Theme.Works) FontWeight.Black else FontWeight.Medium,
-                                letterSpacing = if (theme == Theme.Works) .45.sp else (-.45).sp,
-                                modifier = Modifier.padding(top = 10.dp))
-                            if (showPrompt) {
-                                val custom = vm.chat.prompt != null
-                                val tint = if (custom) Accent else Muted
-                                val chip = if (terra || theme == Theme.Works) Inset else CircleShape
-                                Row(Modifier.padding(top = 12.dp).clip(chip)
-                                    .background(if (custom) Selected else Panel).slotFrame(custom).panelFinish(chip, custom)
-                                    .clickable(enabled = !vm.voice.active && !vm.busy, role = Role.Button) { vm.editPrompt(forChat = true) }
-                                    .heightIn(min = 38.dp).padding(horizontal = 14.dp),
-                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Icon(Glyph.File, null, Modifier.size(16.dp), tint = tint)
-                                    Text(if (custom) "Свой промпт" else "Промпт чата", fontSize = 14.sp, color = tint)
-                                }
-                            }
+                            Text("Чем могу помочь?", fontFamily = theme.titleFont, fontSize = 22.sp,
+                                fontWeight = FontWeight.Medium, letterSpacing = (-.45).sp, modifier = Modifier.padding(top = 10.dp))
+                            if (showPrompt) PromptChip(vm, Modifier.padding(top = 12.dp))
                             if (terra && sceneHeight >= 110.dp) {
                                 Cover(vm, Modifier.padding(top = 18.dp)
                                     .widthIn(max = minOf(540.dp, sceneHeight * 2)).fillMaxWidth().aspectRatio(2f),
