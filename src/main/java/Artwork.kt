@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -24,9 +24,13 @@ val Theme.illustrated get() = this == Theme.Frost || this == Theme.Works
 val Theme.artKey get() = booleanPreferencesKey("art_$id")
 val LocalAlternate = staticCompositionLocalOf { false }
 
-private fun Theme.art(other: Boolean) = when (this) {
-    Theme.Frost -> if (other) R.drawable.frost_kitten else R.drawable.frost_window
-    else -> if (other) R.drawable.works_train else R.drawable.works_sunset
+@Composable private fun PixelScene(theme: Theme, alternate: Boolean, modifier: Modifier, alpha: Float = 1f) {
+    val art = when (theme) {
+        Theme.Frost -> if (alternate) R.drawable.frost_garden else R.drawable.frost_window
+        else -> if (alternate) R.drawable.works_train else R.drawable.works_sunset
+    }
+    Image(ImageBitmap.imageResource(art), null, modifier, contentScale = ContentScale.Crop,
+        filterQuality = FilterQuality.None, alpha = alpha)
 }
 
 @Composable fun ArtworkStrip(modifier: Modifier, footer: Boolean = false) {
@@ -34,8 +38,7 @@ private fun Theme.art(other: Boolean) = when (this) {
     if (!theme.illustrated) return
     val shade = if (footer) theme.history else theme.paper
     Box(modifier) {
-        Image(painterResource(theme.art(LocalAlternate.current)), null, Modifier.matchParentSize(),
-            contentScale = ContentScale.Crop, alpha = .34f)
+        PixelScene(theme, LocalAlternate.current, Modifier.matchParentSize(), alpha = .34f)
         Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(shade.copy(.75f),
             Color.Transparent, shade.copy(.7f)))))
         if (!footer) Box(Modifier.matchParentSize().background(Brush.verticalGradient(
@@ -99,7 +102,7 @@ private fun Theme.art(other: Boolean) = when (this) {
     val theme = LocalTheme.current
     val frost = theme == Theme.Frost
     val other = LocalAlternate.current
-    val name = if (frost) { if (other) "Крылья" else "Зимнее окно" }
+    val name = if (frost) { if (other) "Лунный сад" else "Зимнее окно" }
         else if (other) "Электричка" else "Промзона"
     val frame = when {
         compact -> Inset
@@ -109,7 +112,7 @@ private fun Theme.art(other: Boolean) = when (this) {
     Box(modifier.clip(frame).border(1.dp, Accent.copy(alpha = .52f), frame)
         .clickable(role = Role.Button, onClickLabel = "Сменить иллюстрацию") { vm.set(theme.artKey, !other) }) {
         Crossfade(other, Modifier.matchParentSize(), label = "illustration") { alternate ->
-            Image(painterResource(theme.art(alternate)), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            PixelScene(theme, alternate, Modifier.fillMaxSize())
         }
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(.82f))))
         if (!compact) Canvas(Modifier.matchParentSize()) {
