@@ -23,6 +23,7 @@ import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.*
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
@@ -175,9 +176,11 @@ class MainActivity : ComponentActivity() {
             val short = maxHeight < 185.deviceDp
             val header = 50.dp.coerceAtLeast(42.deviceDp)
             val available = if (short) maxHeight else maxHeight - header
+            val terra = LocalTheme.current == Theme.Terra
             Column(Modifier.fillMaxSize()) {
                 if (!short) Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).heightIn(min = header), verticalAlignment = Alignment.CenterVertically) {
                     Action(Glyph.Menu, "История", enabled = !vm.voice.active) { scope.launch { drawer.open() } }
+                    if (terra && vm.chat.title.isNotBlank()) Turf(Modifier.size(21.dp))
                     Text(vm.chat.title, Modifier.weight(1f).padding(horizontal = 5.dp), maxLines = 1,
                         overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     Action(Glyph.NewChat, "Новый чат", enabled = !vm.busy) { vm.open() }
@@ -197,21 +200,30 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                     if (vm.messages.isEmpty()) BoxWithConstraints(Modifier.align(Alignment.Center).offset { IntOffset(0, -lift() / 2) }) {
                         val showPrompt = maxHeight >= 190.dp
+                        val sceneHeight = maxHeight - 190.dp
                         if (maxHeight >= 120.dp) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Whale(Modifier.size(62.dp), "DeepSeek")
+                            if (terra) Turf(Modifier.size(48.dp)) else Whale(Modifier.size(62.dp), "DeepSeek")
                             Text("Чем могу помочь?", fontFamily = LocalTheme.current.titleFont,
                                 fontSize = 22.sp, fontWeight = FontWeight.Medium,
                                 letterSpacing = (-.45).sp, modifier = Modifier.padding(top = 10.dp))
                             if (showPrompt) {
                                 val custom = vm.chat.prompt != null
                                 val tint = if (custom) Accent else Muted
-                                Row(Modifier.padding(top = 12.dp).clip(CircleShape).background(if (custom) Selected else Panel)
+                                Row(Modifier.padding(top = 12.dp).clip(if (terra) Inset else CircleShape)
+                                    .background(if (custom) Selected else Panel).slotFrame(custom)
                                     .clickable(enabled = !vm.voice.active && !vm.busy, role = Role.Button) { vm.editPrompt(forChat = true) }
                                     .heightIn(min = 38.dp).padding(horizontal = 14.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Icon(Glyph.File, null, Modifier.size(16.dp), tint = tint)
                                     Text(if (custom) "Свой промпт" else "Промпт чата", fontSize = 14.sp, color = tint)
                                 }
+                            }
+                            if (terra && sceneHeight >= 130.dp) {
+                                val scene = ImageBitmap.imageResource(R.drawable.terra)
+                                val ratio = scene.width.toFloat() / scene.height
+                                Image(scene, null, Modifier.padding(top = 18.dp)
+                                    .widthIn(max = minOf(540.dp, sceneHeight * ratio)).fillMaxWidth().aspectRatio(ratio),
+                                    filterQuality = FilterQuality.None)
                             }
                         }
                     } else LazyColumn(Modifier.fillMaxSize().then(trackPress).anchorChat(list, follow,

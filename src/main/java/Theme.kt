@@ -1,6 +1,7 @@
 package com.krablante.darkseek
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -8,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -33,7 +35,11 @@ enum class Theme(
     Works("works", "Цех",
         Color(0xff141514), Color(0xff1a1b19), Color(0xff242523), Color(0xff333531), Color(0xff484b45),
         Color(0xfff5f4eb), Color(0xffb7bbb2), Color(0xffffa179), Color(0xffc34012), Color(0xff502919),
-        Color(0xff858980), Color(0xffff8791), 10, 6, 12);
+        Color(0xff858980), Color(0xffff8791), 10, 6, 12),
+    Terra("terra", "Терра",
+        Color(0xff0f1736), Color(0xff141f48), Color(0xff1e3068), Color(0xff2c4389), Color(0xff5474c4),
+        Color(0xfffff9e9), Color(0xffc5d5ff), Color(0xffffdb73), Color(0xff287443), Color(0xff244c44),
+        Color(0xff92afff), Color(0xffffaaa1), 6, 4, 7);
 
     val groupShape = RoundedCornerShape(radius.dp)
     val insetShape = RoundedCornerShape(inset.dp)
@@ -41,7 +47,7 @@ enum class Theme(
     val bubble = RoundedCornerShape((radius - 1).dp, (radius - 1).dp, (radius / 3 + 1).dp, (radius - 1).dp)
     val titleFont get() = when (this) {
         Frost -> FontFamily.Serif
-        Works -> FontFamily.Monospace
+        Works, Terra -> FontFamily.Monospace
         else -> null
     }
     val scheme by lazy {
@@ -70,6 +76,13 @@ val Muted @Composable get() = LocalTheme.current.muted
 val Danger @Composable get() = LocalTheme.current.danger
 val Round @Composable get() = LocalTheme.current.groupShape
 val Inset @Composable get() = LocalTheme.current.insetShape
+
+@Composable fun Modifier.slotFrame(active: Boolean = false): Modifier =
+    if (LocalTheme.current == Theme.Terra) border(2.dp, if (active) Accent else Line, Inset) else this
+
+@Composable fun Turf(modifier: Modifier) {
+    Image(ImageBitmap.imageResource(R.drawable.turf), null, modifier, filterQuality = FilterQuality.None)
+}
 
 @Composable fun Whale(modifier: Modifier, description: String? = null) {
     val theme = LocalTheme.current

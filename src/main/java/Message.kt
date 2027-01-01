@@ -69,7 +69,7 @@ import androidx.compose.ui.window.DialogProperties
             if (m.user && m.text.isNotEmpty()) {
                 var full by remember { mutableStateOf(false) }
                 val long = m.text.length > 450 || m.text.count { it == '\n' } > 9
-                Column(Modifier.widthIn(max = 340.deviceDp).clip(LocalTheme.current.bubble).background(Raised)
+                Column(Modifier.widthIn(max = 340.deviceDp).clip(LocalTheme.current.bubble).background(Raised).slotFrame()
                     .combinedClickable(onLongClick = { menu = true }, onClick = {
                         if (long) { if (!full) onExpand(); full = !full } else menu = true
                     })

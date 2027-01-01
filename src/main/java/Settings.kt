@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
 @Composable private fun Group(label: String, body: @Composable ColumnScope.() -> Unit) {
     Text(label, Modifier.padding(start = 10.dp, top = 18.dp, bottom = 8.dp), fontSize = 14.sp,
         fontWeight = FontWeight.Medium, fontFamily = LocalTheme.current.titleFont, color = Muted)
-    Column(Modifier.fillMaxWidth().clip(Round).background(Panel).padding(horizontal = 16.dp, vertical = 9.dp), content = body)
+    Column(Modifier.fillMaxWidth().clip(Round).background(Panel).slotFrame().padding(horizontal = 16.dp, vertical = 9.dp), content = body)
 }
 
 @Composable private fun PreferenceChip(text: String, active: Boolean, choose: () -> Unit) {
@@ -293,7 +293,8 @@ import kotlin.math.roundToInt
                             .selectable(active, role = Role.RadioButton) { choose(item) }
                             .heightIn(min = 44.deviceDp).padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Canvas(Modifier.size(22.dp).border(1.dp, item.outline, CircleShape)) {
+                            if (item == Theme.Terra) Turf(Modifier.size(22.dp))
+                            else Canvas(Modifier.size(22.dp).border(1.dp, item.outline, CircleShape)) {
                                 drawCircle(item.paper)
                                 drawArc(item.action, -45f, 180f, useCenter = true)
                                 drawArc(item.accent, 135f, 90f, useCenter = true)

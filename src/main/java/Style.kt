@@ -110,5 +110,6 @@ object Glyph {
 
 @Composable fun Modifier.pill(active: Boolean): Modifier {
     val color by animateColorAsState(if (active) Selected else Raised, tween(155), label = "selection")
-    return clip(CircleShape).background(color)
+    return if (LocalTheme.current == Theme.Terra) clip(Inset).background(color).slotFrame(active)
+        else clip(CircleShape).background(color)
 }

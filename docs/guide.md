@@ -62,7 +62,7 @@ To follow the shared prompt again, choose **Общий** and tap the checkmark. 
 Change or clear your name under **Настройки → Боковое меню → Имя**. Your name and avatar stay on the phone.
 
 - Hold a word in an answer and drag the selection handles. If the answer is still streaming, new text appears when you clear the selection. To copy part of a question or a passage with its Markdown syntax, choose **Выделить текст** in the message menu. The copy button above a code block copies just the code.
-- Under [**Настройки → Внешний вид**](appearance.png), choose **Чёрная** (default black), **Белая** (white), **Иней** (soft lilac and burgundy) or **Цех** (graphite and orange). The theme applies immediately to all chats and stays selected after a restart.
+- Under [**Настройки → Внешний вид**](appearance.png), choose **Чёрная** (default black), **Белая** (white), **Иней** (soft lilac and burgundy), **Цех** (graphite and orange) or [**Терра**](terra.png) (pixel art, blue panels and gold accents). The theme applies immediately to all chats and stays selected after a restart.
 - The first slider sets chat text size from 6 to 23 (default 16). The second scales buttons, menus and labels from 70% to 110% in steps of 5%. The preview updates as you drag. Release the slider and return to the chat to see the result.
 - **Авто** matches the controls to the text size. For example, size 12 gives 80% and size 16 gives 90%. Moving the second slider keeps the chosen scale even when you change text size. Tap **Авто** to link them again.
 
