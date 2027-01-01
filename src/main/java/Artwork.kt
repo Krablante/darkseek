@@ -28,15 +28,21 @@ val Theme.illustrated get() = this != Theme.Black && this != Theme.White
 val Theme.artKey get() = booleanPreferencesKey("art_$id")
 val LocalAlternate = staticCompositionLocalOf { false }
 
-@Composable private fun PixelScene(theme: Theme, alternate: Boolean, modifier: Modifier, alpha: Float = 1f) {
+@Composable private fun PixelScene(theme: Theme, alternate: Boolean, modifier: Modifier, alpha: Float = 1f,
+    animate: Boolean = false) {
+    if (theme == Theme.Works) {
+        WorksScene(alternate, modifier.alpha(alpha), animate)
+        return
+    }
     val art = when (theme) {
         Theme.Frost -> if (alternate) R.drawable.frost_garden else R.drawable.frost_window
         Theme.Charms -> if (alternate) R.drawable.charms_alley else R.drawable.charms_castle
         Theme.Terra -> if (alternate) R.drawable.terra_grotto else R.drawable.terra
-        else -> if (alternate) R.drawable.works_yard else R.drawable.works_mill
+        else -> return
     }
     Image(ImageBitmap.imageResource(art), null, modifier, contentScale = ContentScale.Crop,
         filterQuality = FilterQuality.None, alpha = alpha)
+    if (animate) SceneMotion(theme, alternate)
 }
 
 @Composable fun ArtworkStrip(modifier: Modifier, footer: Boolean = false) {
@@ -157,8 +163,7 @@ val LocalAlternate = staticCompositionLocalOf { false }
             vm.set(theme.artKey, !other)
         }.semantics { contentDescription = name }, label = "biome") { cave ->
             Box(Modifier.fillMaxSize()) {
-                PixelScene(theme, cave, Modifier.matchParentSize())
-                if (animate && cave == other) SceneMotion(theme, cave)
+                PixelScene(theme, cave, Modifier.matchParentSize(), animate = animate && cave == other)
             }
         }
         return
@@ -172,11 +177,11 @@ val LocalAlternate = staticCompositionLocalOf { false }
         else -> CutCornerShape(topStart = 18.dp, bottomEnd = 18.dp)
     }
     Box(modifier.clip(frame).then(if (panorama) Modifier else Modifier.border(1.dp, Accent.copy(alpha = .52f), frame))
-        .clickable(role = Role.Button, onClickLabel = "Сменить иллюстрацию") { vm.set(theme.artKey, !other) }) {
+        .clickable(interactionSource = null, indication = if (panorama) null else LocalIndication.current,
+            role = Role.Button, onClickLabel = "Сменить иллюстрацию") { vm.set(theme.artKey, !other) }) {
         Crossfade(other, Modifier.matchParentSize(), label = "illustration") { alternate ->
             Box(Modifier.fillMaxSize()) {
-                PixelScene(theme, alternate, Modifier.matchParentSize())
-                if (animate && alternate == other) SceneMotion(theme, alternate)
+                PixelScene(theme, alternate, Modifier.matchParentSize(), animate = animate && alternate == other)
             }
         }
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(

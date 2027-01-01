@@ -1,6 +1,11 @@
 package com.krablante.darkseek
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.*
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -13,14 +18,60 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalWindowInfo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
-// Only this transparent layer redraws. Keep coordinates on the original PNG grid.
-@Composable internal fun SceneMotion(theme: Theme, alternate: Boolean) {
+// A short sideways look from the gallery. Leave the left edge to the history drawer.
+@Composable internal fun WorksScene(yard: Boolean, modifier: Modifier, animate: Boolean) {
+    val hall = ImageBitmap.imageResource(if (yard) R.drawable.works_yard else R.drawable.works_mill)
+    val walk = ImageBitmap.imageResource(if (yard) R.drawable.works_ramp else R.drawable.works_walk)
+    val near = ImageBitmap.imageResource(if (yard) R.drawable.works_quay else R.drawable.works_beams)
+    var drag by remember { mutableFloatStateOf(0f) }
+    val look by animateFloatAsState(drag, if (drag == 0f) tween(300) else snap(), label = "gallery")
+    val pan = if (!animate) Modifier else Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            if (down.position.x < 72.dp.toPx() || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                return@awaitEachGesture
+            }
+            val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+                ?: return@awaitEachGesture
+            try {
+                horizontalDrag(start.id) { change ->
+                    drag = ((change.position.x - down.position.x) * 2 / size.width).coerceIn(-1f, 1f)
+                    change.consume()
+                }
+            } finally { drag = 0f }
+        }
+    }
+    Box(modifier.clipToBounds().then(pan)) {
+        Canvas(Modifier.matchParentSize().graphicsLayer()) {
+            gallery(look, 12f) { drawImage(hall, dstOffset = IntOffset.Zero, filterQuality = FilterQuality.None) }
+        }
+        if (animate) SceneMotion(Theme.Works, yard) { look }
+        Canvas(Modifier.matchParentSize().graphicsLayer()) {
+            gallery(look, 25f) { drawImage(walk, dstOffset = IntOffset.Zero, filterQuality = FilterQuality.None) }
+            gallery(look, 56f) { drawImage(near, dstOffset = IntOffset.Zero, filterQuality = FilterQuality.None) }
+        }
+    }
+}
+
+private inline fun DrawScope.gallery(look: Float, depth: Float, draw: DrawScope.() -> Unit) {
+    val zoom = maxOf(size.width / 788, size.height / 360)
+    withTransform({
+        translate((size.width - 900 * zoom) / 2 + look * depth * zoom, (size.height - 360 * zoom) / 2)
+        scale(zoom, zoom, Offset.Zero)
+    }, draw)
+}
+
+// Only this transparent layer redraws while the viewpoint is still.
+@Composable internal fun SceneMotion(theme: Theme, alternate: Boolean, look: () -> Float = { 0f }) {
     val window = LocalWindowInfo.current
     var frame by remember { mutableIntStateOf(-1) }
     LaunchedEffect(theme, alternate) {
@@ -36,26 +87,22 @@ import kotlinx.coroutines.flow.collectLatest
             }
         }
     }
-    val train = if (theme == Theme.Works && !alternate) ImageBitmap.imageResource(R.drawable.works_freight) else null
     Canvas(Modifier.fillMaxSize().graphicsLayer()) {
         if (frame < 0) return@Canvas
-        val width = when (theme) {
-            Theme.Frost -> 160
-            Theme.Works -> 900
-            else -> 200
+        if (theme == Theme.Works) {
+            gallery(look(), 12f) { if (alternate) shipyard(frame) else mill(frame) }
+            return@Canvas
         }
-        val height = if (theme == Theme.Works) 360 else width / 2
+        val width = if (theme == Theme.Frost) 160 else 200
+        val height = width / 2
         val zoom = maxOf(size.width / width, size.height / height)
         withTransform({
             translate((size.width - width * zoom) / 2, (size.height - height * zoom) / 2)
             scale(zoom, zoom, Offset.Zero)
-            // Industrial landmarks are measured from the central 600 px of the panorama.
-            if (theme == Theme.Works) translate(150f, 0f)
         }) {
             when (theme) {
                 Theme.Terra -> if (alternate) grotto(frame) else forest(frame)
                 Theme.Frost -> frost(frame, alternate)
-                Theme.Works -> if (train == null) shipyard(frame) else mill(frame, train)
                 Theme.Charms -> if (alternate) alley(frame) else castle(frame)
                 else -> Unit
             }
@@ -195,52 +242,40 @@ private fun DrawScope.frost(t: Int, garden: Boolean) {
     spark(132, 28, (t + 23) % 49, snow)
 }
 
-private fun DrawScope.plume(t: Int, x: Int, y: Int) {
-    for (i in 0..7) {
-        val age = (t + i * 5) % 40
-        val left = x - age * 2 - 4
-        val top = y - 6 - kotlin.math.sqrt(age * 52f).toInt()
-        val shade = Color(0xff202532).copy((40 - age) / 80f)
-        block(left, top, shade, 8 + age / 3, 5 + age / 6)
-        block(left + 3, top - 2, shade, 4 + age / 3, 2)
+private fun DrawScope.mill(t: Int) {
+    val heat = .12f + .02f * (t * 7 % 5)
+    drawCircle(ember.copy(heat), 36f, Offset(482f, 229f))
+    for (i in 0..15) {
+        val fall = (t * 5 + i * 17) % 92
+        block(471 + fall / 10 + i % 7, 135 + fall, if (i % 2 == 0) Color.White else gold, 2, 6)
     }
-    if (t % 22 < 6) block(x + 3, y - 2, ember, 2, 2)
-}
-
-private fun DrawScope.mill(t: Int, train: ImageBitmap) {
-    plume(t, 197, 56)
-    plume(t + 7, 226, 26)
-    plume(t + 11, 349, 43)
-    plume(t + 4, 376, 67)
-    for (i in 0..24) {
-        val age = (t + i * 7) % 18
-        block(291 + (i % 9 - 4) * age / 2, 227 - age * (18 + i % 5 - age) / 5,
-            if (age < 8) Color.White else ember, 1, 2)
+    for (i in 0..43) {
+        val age = (t + i * 7) % 21
+        val y = 231 - age * (16 + i % 6 - age) / 3
+        if (y < 232) block(482 + (i % 11 - 5) * age / 2, y, if (age < 9) Color.White else ember, 2, 2)
     }
-    val x = (t * 4 + 462) % (900 + train.width) - train.width - 150
-    drawImage(train, dstOffset = IntOffset(x, 248), filterQuality = FilterQuality.None)
+    for (i in 0..8) {
+        val d = (t + i * 9) % 38
+        block(466 + i * 7 + d / 3, 223 - d * 3, gold.copy((38 - d) / 45f), 1, 2)
+    }
 }
 
 private fun DrawScope.shipyard(t: Int) {
-    for (i in 0..39) {
-        val phase = (t + i * 7) % 22
-        val x = 211 + i * 31 % 166 + phase / 2
-        val light = when (i % 3) { 0 -> gold; 1 -> ember; else -> ice }
-        block(x, 237 + i * 13 % 62, light.copy((22 - phase) / 32f), 3 + i % 8)
-    }
     for (i in 0..2) {
-        val x = when (i) { 0 -> 264; 1 -> 299; else -> 348 }
+        val x = when (i) { 0 -> 457; 1 -> 548; else -> 586 }
+        val y = when (i) { 0 -> 192; 1 -> 219; else -> 133 }
         val age = (t + i * 13) % 42
         if (age >= 19) continue
-        spark(x, 205, age, ice)
+        spark(x, y, age, ice)
+        if (age < 9) drawCircle(Color(0xff80e6ff).copy(.16f), 13f - age, Offset(x.toFloat(), y.toFloat()))
         for (j in 0..10) {
             val d = age - j / 2
-            if (d in 1..13) block(x + d * (j % 5 - 2) / 2, 205 + d * d / 6 - d * (j % 3) / 2, gold, 1, 2)
+            if (d in 1..13) block(x + d * (j % 5 - 2), y + d * d / 4 - d * (j % 3), gold, 1, 3)
         }
     }
     if (t % 24 < 8) {
-        block(218, 52, ember, 3, 2)
-        block(369, 52, ember, 3, 2)
+        block(339, 61, ember, 3, 2)
+        block(431, 92, ember, 3, 2)
     }
 }
 
