@@ -205,13 +205,15 @@ class MainActivity : ComponentActivity() {
                     if (vm.messages.isEmpty()) BoxWithConstraints(Modifier.align(Alignment.Center).offset { IntOffset(0, -lift() / 2) }) {
                         val showPrompt = maxHeight >= 190.dp
                         val sceneHeight = maxHeight - 190.dp
+                        val animateCover = !overlay && !visible && !menu && displayName != null && !vm.voice.active
                         if (maxHeight >= 120.dp) Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             when {
                                 terra -> BiomePicker(vm)
                                 theme.illustrated -> {
                                     if (sceneHeight >= 110.dp) {
                                         Cover(vm, Modifier.padding(horizontal = 18.dp)
-                                            .widthIn(max = minOf(510.dp, sceneHeight * 2)).fillMaxWidth().aspectRatio(2f))
+                                            .widthIn(max = minOf(510.dp, sceneHeight * 2)).fillMaxWidth().aspectRatio(2f),
+                                            animate = animateCover)
                                     }
                                     Ornament(Modifier.padding(top = 14.dp).size(112.dp, 14.dp))
                                 }
@@ -236,7 +238,7 @@ class MainActivity : ComponentActivity() {
                             if (terra && sceneHeight >= 110.dp) {
                                 Cover(vm, Modifier.padding(top = 18.dp)
                                     .widthIn(max = minOf(540.dp, sceneHeight * 2)).fillMaxWidth().aspectRatio(2f),
-                                    animate = !overlay && !visible && !menu && displayName != null && !vm.voice.active)
+                                    animate = animateCover)
                             }
                         }
                     } else LazyColumn(Modifier.fillMaxSize().then(trackPress).anchorChat(list, follow,

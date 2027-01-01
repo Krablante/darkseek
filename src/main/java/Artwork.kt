@@ -162,7 +162,7 @@ val LocalAlternate = staticCompositionLocalOf { false }
         }.semantics { contentDescription = name }, label = "biome") { cave ->
             Box(Modifier.fillMaxSize()) {
                 PixelScene(theme, cave, Modifier.matchParentSize())
-                if (animate && cave == other) TerraMotion(cave)
+                if (animate && cave == other) SceneMotion(theme, cave)
             }
         }
         return
@@ -176,7 +176,10 @@ val LocalAlternate = staticCompositionLocalOf { false }
     Box(modifier.clip(frame).border(1.dp, Accent.copy(alpha = .52f), frame)
         .clickable(role = Role.Button, onClickLabel = "Сменить иллюстрацию") { vm.set(theme.artKey, !other) }) {
         Crossfade(other, Modifier.matchParentSize(), label = "illustration") { alternate ->
-            PixelScene(theme, alternate, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize()) {
+                PixelScene(theme, alternate, Modifier.matchParentSize())
+                if (animate && alternate == other) SceneMotion(theme, alternate)
+            }
         }
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(.82f))))
         if (!compact) Canvas(Modifier.matchParentSize()) {
