@@ -243,8 +243,8 @@ private fun DrawScope.frost(t: Int, garden: Boolean) {
 }
 
 private fun DrawScope.mill(t: Int) {
-    val heat = .12f + .02f * (t * 7 % 5)
-    drawCircle(ember.copy(heat), 36f, Offset(482f, 229f))
+    val heat = .06f + .015f * (t * 7 % 5)
+    drawCircle(ember.copy(heat), 26f, Offset(482f, 229f))
     for (i in 0..15) {
         val fall = (t * 5 + i * 17) % 92
         block(471 + fall / 10 + i % 7, 135 + fall, if (i % 2 == 0) Color.White else gold, 2, 6)
@@ -256,7 +256,7 @@ private fun DrawScope.mill(t: Int) {
     }
     for (i in 0..8) {
         val d = (t + i * 9) % 38
-        block(466 + i * 7 + d / 3, 223 - d * 3, gold.copy((38 - d) / 45f), 1, 2)
+        block(466 + i * 7 + d / 3, 223 - d * 3, Color.White.copy((38 - d) / 45f), 1, 2)
     }
 }
 
@@ -270,12 +270,12 @@ private fun DrawScope.shipyard(t: Int) {
         if (age < 9) drawCircle(Color(0xff80e6ff).copy(.16f), 13f - age, Offset(x.toFloat(), y.toFloat()))
         for (j in 0..10) {
             val d = age - j / 2
-            if (d in 1..13) block(x + d * (j % 5 - 2), y + d * d / 4 - d * (j % 3), gold, 1, 3)
+            if (d in 1..13) block(x + d * (j % 5 - 2), y + d * d / 4 - d * (j % 3), Color(0xffcbecff), 1, 3)
         }
     }
     if (t % 24 < 8) {
-        block(339, 61, ember, 3, 2)
-        block(431, 92, ember, 3, 2)
+        block(339, 61, Color(0xffec4955), 3, 2)
+        block(431, 92, Color(0xffec4955), 3, 2)
     }
 }
 
