@@ -1,6 +1,7 @@
 package com.krablante.darkseek
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -81,11 +82,25 @@ val Danger @Composable get() = LocalTheme.current.danger
 val Round @Composable get() = LocalTheme.current.groupShape
 val Inset @Composable get() = LocalTheme.current.insetShape
 
-@Composable fun Modifier.slotFrame(active: Boolean = false): Modifier =
-    if (LocalTheme.current == Theme.Terra) border(2.dp, if (active) Accent else Line, Inset) else this
+val SlotEdge @Composable get() = if (LocalTheme.current == Theme.Terra && LocalAlternate.current)
+    Color(0xff8475d5) else Line
 
-@Composable fun Turf(modifier: Modifier) {
-    Image(ImageBitmap.imageResource(R.drawable.turf), null, modifier, filterQuality = FilterQuality.None)
+val SendShape @Composable get() = when (LocalTheme.current) {
+    Theme.Works, Theme.Terra -> Inset
+    else -> androidx.compose.foundation.shape.CircleShape
+}
+
+@Composable fun Modifier.slotFrame(active: Boolean = false): Modifier {
+    if (LocalTheme.current != Theme.Terra) return this
+    val rim = if (active) Accent else SlotEdge
+    val glass = if (LocalAlternate.current) Color(0xff8748bc) else Color(0xff689eff)
+    return background(Brush.verticalGradient(listOf(glass.copy(.22f), Color.Transparent, Color.Black.copy(.17f))))
+        .border(2.dp, rim, Inset)
+}
+
+@Composable fun BiomeIcon(modifier: Modifier, cave: Boolean = LocalAlternate.current) {
+    val icon = if (cave) R.drawable.crystal else R.drawable.turf
+    Image(ImageBitmap.imageResource(icon), null, modifier, filterQuality = FilterQuality.None)
 }
 
 @Composable fun Whale(modifier: Modifier, description: String? = null) {

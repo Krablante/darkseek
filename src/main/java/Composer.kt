@@ -65,11 +65,13 @@ import kotlinx.coroutines.*
     }
     val ready = !vm.busy && (chat.draft.isNotBlank() || chat.attachments.isNotEmpty())
     val shape = LocalTheme.current.composerShape
+    val terra = LocalTheme.current == Theme.Terra
     var focused by remember { mutableStateOf(false) }
     val edge by animateColorAsState(when {
         voice.active -> Accent
+        focused && terra -> if (LocalAlternate.current) Color(0xff75f9e5) else Accent
         focused -> if (LocalTheme.current == Theme.Black) Color(0xff515563) else LocalTheme.current.outline
-        else -> Line
+        else -> SlotEdge
     }, tween(180), label = "composer")
     val auxiliary = (if (chat.attachments.isEmpty()) 0.dp else 80.dp) + (if (vm.editing == null) 0.dp else 40.dp)
     val line = with(LocalDensity.current) { (size * 1.35f).chatSp.toDp() }
@@ -80,7 +82,8 @@ import kotlinx.coroutines.*
     val lines = (fieldSpace / line).toInt().coerceIn(1, 6)
     val inset = if (inline) 3.dp else 5.dp
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = inset).clip(shape)
-        .background(Panel).border(1.dp, edge, shape).panelFinish(shape, voice.active || focused).padding(inset)) {
+        .background(Panel).border(if (terra) 2.dp else 1.dp, edge, shape)
+        .panelFinish(shape, voice.active || focused).padding(inset)) {
         if (!inline) AnimatedVisibility(vm.editing != null) {
             Row(Modifier.fillMaxWidth().background(Raised, Round).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Glyph.Edit, null, Modifier.size(17.dp), tint = Accent)
@@ -197,11 +200,11 @@ import kotlinx.coroutines.*
 
 @Composable private fun Send(vm: ChatModel, ready: Boolean) {
     val keyboard = LocalSoftwareKeyboardController.current
-    val sendColor by animateColorAsState(if (ready || vm.streaming) ActionFill else Line, tween(160), label = "send")
+    val idle = if (LocalTheme.current == Theme.Terra) Panel else Line
+    val sendColor by animateColorAsState(if (ready || vm.streaming) ActionFill else idle, tween(160), label = "send")
     IconButton({ if (vm.streaming) vm.stop() else { keyboard?.hide(); vm.send() } },
         Modifier.size(48.dp.coerceAtLeast(38.deviceDp)), enabled = vm.streaming || ready) {
-        val shape = if (LocalTheme.current == Theme.Works) Inset else CircleShape
-        Box(Modifier.size(35.dp).clip(shape).background(sendColor), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(35.dp).clip(SendShape).background(sendColor).slotFrame(ready || vm.streaming), contentAlignment = Alignment.Center) {
             Crossfade(vm.streaming, animationSpec = tween(150), label = "send or stop") { stop ->
                 Icon(if (stop) Glyph.Stop else Glyph.Up, if (stop) "Остановить" else "Отправить", Modifier.size(20.dp),
                     tint = if (stop || ready) Color.White else Muted)

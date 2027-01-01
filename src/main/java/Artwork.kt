@@ -3,6 +3,8 @@ package com.krablante.darkseek
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,12 +17,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.booleanPreferencesKey
 
-val Theme.illustrated get() = this == Theme.Frost || this == Theme.Works || this == Theme.Charms
+val Theme.illustrated get() = this != Theme.Black && this != Theme.White
 val Theme.artKey get() = booleanPreferencesKey("art_$id")
 val LocalAlternate = staticCompositionLocalOf { false }
 
@@ -28,6 +32,7 @@ val LocalAlternate = staticCompositionLocalOf { false }
     val art = when (theme) {
         Theme.Frost -> if (alternate) R.drawable.frost_garden else R.drawable.frost_window
         Theme.Charms -> if (alternate) R.drawable.charms_alley else R.drawable.charms_castle
+        Theme.Terra -> if (alternate) R.drawable.terra_grotto else R.drawable.terra
         else -> if (alternate) R.drawable.works_train else R.drawable.works_sunset
     }
     Image(ImageBitmap.imageResource(art), null, modifier, contentScale = ContentScale.Crop,
@@ -58,6 +63,23 @@ val LocalAlternate = staticCompositionLocalOf { false }
         val h = size.height
         val radius = minOf(w, h) * .84f
         if (h < 120.dp.toPx() || radius < 1f) return@Canvas
+        if (theme == Theme.Terra) {
+            val random = kotlin.random.Random(if (alternate) 67 else 41)
+            val light = if (alternate) Color(0xff75f9e5) else Color(0xffb4d7ff)
+            val step = 1.6.dp.toPx()
+            repeat(65) { i ->
+                val x = random.nextFloat() * w
+                val y = random.nextFloat() * h
+                if (y < h * .2f || x < w * .13f || x > w * .87f) {
+                    drawRect(light.copy(.55f), Offset(x, y), Size(step, step))
+                    if (i % 5 == 0) {
+                        drawRect(light.copy(.38f), Offset(x - step, y), Size(3 * step, step))
+                        drawRect(light.copy(.38f), Offset(x, y - 2 * step), Size(step, 5 * step))
+                    }
+                }
+            }
+            return@Canvas
+        }
         val light = if (theme == Theme.Charms) Color(0xffc7661d) else if (alternate) theme.accent else theme.action
         drawRect(Brush.radialGradient(listOf(light.copy(.24f), Color.Transparent), center, minOf(radius, h / 2)))
         if (candles != null) {
@@ -107,6 +129,23 @@ val LocalAlternate = staticCompositionLocalOf { false }
     }
 }
 
+@Composable fun BiomePicker(vm: ChatModel) {
+    val current = LocalAlternate.current
+    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (cave in listOf(false, true)) {
+            val active = current == cave
+            Row(Modifier.clip(Inset).background(if (active) Selected else Panel).slotFrame(active)
+                .selectable(active, role = Role.RadioButton) { vm.set(Theme.Terra.artKey, cave) }
+                .heightIn(min = 44.deviceDp).padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                BiomeIcon(Modifier.size(28.dp), cave)
+                Text(if (cave) "Грот" else "Лес", fontFamily = FontFamily.Monospace,
+                    color = if (active) Accent else Ink, fontSize = 14.sp)
+            }
+        }
+    }
+}
+
 @Composable fun Cover(vm: ChatModel, modifier: Modifier, compact: Boolean = false) {
     val theme = LocalTheme.current
     val frost = theme == Theme.Frost
@@ -114,7 +153,16 @@ val LocalAlternate = staticCompositionLocalOf { false }
     val name = when (theme) {
         Theme.Frost -> if (other) "Лунный сад" else "Зимнее окно"
         Theme.Charms -> if (other) "Косой переулок" else "Хогвартс"
+        Theme.Terra -> if (other) "Кристальный грот" else "Ночной лес"
         else -> if (other) "ЭЛЕКТРИЧКА" else "ПРОМЗОНА"
+    }
+    if (theme == Theme.Terra && !compact) {
+        Crossfade(other, modifier.clickable(role = Role.Button, onClickLabel = "Сменить локацию") {
+            vm.set(theme.artKey, !other)
+        }.semantics { contentDescription = name }, label = "biome") { cave ->
+            PixelScene(theme, cave, Modifier.fillMaxSize())
+        }
+        return
     }
     val frame = when {
         compact -> Inset
@@ -164,6 +212,13 @@ private fun DrawScope.glint(x: Float, y: Float, r: Float) {
 @Composable fun Ornament(modifier: Modifier) {
     val theme = LocalTheme.current
     if (!theme.illustrated) return
+    if (theme == Theme.Terra) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            HorizontalDivider(color = Line)
+            BiomeIcon(Modifier.fillMaxHeight().aspectRatio(1f))
+        }
+        return
+    }
     Canvas(modifier) {
         val unit = minOf(size.height / 2, size.width / 6)
         if (theme == Theme.Charms) {

@@ -298,7 +298,7 @@ import kotlin.math.roundToInt
                             .selectable(active, role = Role.RadioButton) { choose(item) }
                             .heightIn(min = 44.deviceDp).padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            if (item == Theme.Terra) Turf(Modifier.size(22.dp))
+                            if (item == Theme.Terra) BiomeIcon(Modifier.size(22.dp), cave = active && LocalAlternate.current)
                             else Canvas(Modifier.size(22.dp).border(1.dp, item.outline, CircleShape)) {
                                 drawCircle(item.paper)
                                 drawArc(item.action, -45f, 180f, useCenter = true)
@@ -339,7 +339,7 @@ import kotlin.math.roundToInt
                             Spacer(Modifier.weight(1f))
                             Icon(Glyph.Plus, null, Modifier.size(21.dp))
                             Icon(Glyph.Mic, null, Modifier.padding(horizontal = if (compact) 14.dp else 22.dp).size(21.dp))
-                            Box(Modifier.size(35.dp).background(ActionFill, CircleShape), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(35.dp).clip(SendShape).background(ActionFill).slotFrame(true), contentAlignment = Alignment.Center) {
                                 Icon(Glyph.Up, null, Modifier.size(20.dp), tint = Color.White)
                             }
                         }
