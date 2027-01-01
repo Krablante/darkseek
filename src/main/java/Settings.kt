@@ -299,6 +299,7 @@ import kotlin.math.roundToInt
                             .heightIn(min = 44.deviceDp).padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             if (item == Theme.Terra) BiomeIcon(Modifier.size(22.dp), cave = active && LocalAlternate.current)
+                            else if (item == Theme.Works) WorksMark(Modifier.size(22.dp))
                             else Canvas(Modifier.size(22.dp).border(1.dp, item.outline, CircleShape)) {
                                 drawCircle(item.paper)
                                 drawArc(item.action, -45f, 180f, useCenter = true)

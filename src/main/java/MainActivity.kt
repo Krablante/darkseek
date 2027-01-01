@@ -183,6 +183,7 @@ class MainActivity : ComponentActivity() {
                 if (!short) Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).heightIn(min = header), verticalAlignment = Alignment.CenterVertically) {
                     Action(Glyph.Menu, "История", enabled = !vm.voice.active) { scope.launch { drawer.open() } }
                     if (terra && vm.chat.title.isNotBlank()) BiomeIcon(Modifier.size(21.dp))
+                    if (theme == Theme.Works && vm.chat.title.isNotBlank()) WorksMark(Modifier.size(22.dp))
                     Text(vm.chat.title, Modifier.weight(1f).padding(horizontal = 5.dp), maxLines = 1,
                         fontFamily = if (theme.illustrated) theme.titleFont else null,
                         overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.Medium)
@@ -215,13 +216,14 @@ class MainActivity : ComponentActivity() {
                                             .widthIn(max = minOf(510.dp, sceneHeight * 2)).fillMaxWidth().aspectRatio(2f),
                                             animate = animateCover)
                                     }
-                                    Ornament(Modifier.padding(top = 14.dp).size(112.dp, 14.dp))
+                                    Ornament(Modifier.padding(top = 14.dp).size(112.dp, if (theme == Theme.Works) 24.dp else 14.dp))
                                 }
                                 else -> Whale(Modifier.size(62.dp), "DeepSeek")
                             }
                             Text(if (theme == Theme.Works) "ЧЕМ МОГУ ПОМОЧЬ?" else "Чем могу помочь?", fontFamily = theme.titleFont,
-                                fontSize = 22.sp, fontWeight = FontWeight.Medium,
-                                letterSpacing = (-.45).sp, modifier = Modifier.padding(top = 10.dp))
+                                fontSize = 22.sp, fontWeight = if (theme == Theme.Works) FontWeight.Black else FontWeight.Medium,
+                                letterSpacing = if (theme == Theme.Works) .45.sp else (-.45).sp,
+                                modifier = Modifier.padding(top = 10.dp))
                             if (showPrompt) {
                                 val custom = vm.chat.prompt != null
                                 val tint = if (custom) Accent else Muted

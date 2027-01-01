@@ -34,9 +34,9 @@ enum class Theme(
         Color(0xfffaf5ff), Color(0xffc8bed2), Color(0xffe1d5ff), Color(0xffa34569), Color(0xff5d2946),
         Color(0xff9789a9), Color(0xffffa5b9), 28, 21, 32),
     Works("works", "Цех",
-        Color(0xff141514), Color(0xff1a1b19), Color(0xff242523), Color(0xff333531), Color(0xff484b45),
-        Color(0xfff5f4eb), Color(0xffb7bbb2), Color(0xffffa179), Color(0xffc34012), Color(0xff502919),
-        Color(0xff858980), Color(0xffff8791), 10, 6, 12),
+        Color(0xff101922), Color(0xff15232c), Color(0xff1d303b), Color(0xff2b414b), Color(0xff49616b),
+        Color(0xfffff3d5), Color(0xffc1ceca), Color(0xffffcf7c), Color(0xffbe2822), Color(0xff702522),
+        Color(0xff8ea7a8), Color(0xffff9480), 3, 2, 4),
     Terra("terra", "Терра",
         Color(0xff0f1736), Color(0xff141f48), Color(0xff1e3068), Color(0xff2c4389), Color(0xff5474c4),
         Color(0xfffff9e9), Color(0xffc5d5ff), Color(0xffffdb73), Color(0xff287443), Color(0xff244c44),
@@ -52,7 +52,8 @@ enum class Theme(
     val bubble = RoundedCornerShape((radius - 1).dp, (radius - 1).dp, (radius / 3 + 1).dp, (radius - 1).dp)
     val titleFont get() = when (this) {
         Frost, Charms -> FontFamily.Serif
-        Works, Terra -> FontFamily.Monospace
+        Works -> FontFamily.SansSerif
+        Terra -> FontFamily.Monospace
         else -> null
     }
     val scheme by lazy {
@@ -101,6 +102,10 @@ val SendShape @Composable get() = when (LocalTheme.current) {
 @Composable fun BiomeIcon(modifier: Modifier, cave: Boolean = LocalAlternate.current) {
     val icon = if (cave) R.drawable.crystal else R.drawable.turf
     Image(ImageBitmap.imageResource(icon), null, modifier, filterQuality = FilterQuality.None)
+}
+
+@Composable fun WorksMark(modifier: Modifier) {
+    Image(ImageBitmap.imageResource(R.drawable.works_mark), null, modifier, filterQuality = FilterQuality.None)
 }
 
 @Composable fun Whale(modifier: Modifier, description: String? = null) {

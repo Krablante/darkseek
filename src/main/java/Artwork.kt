@@ -33,7 +33,7 @@ val LocalAlternate = staticCompositionLocalOf { false }
         Theme.Frost -> if (alternate) R.drawable.frost_garden else R.drawable.frost_window
         Theme.Charms -> if (alternate) R.drawable.charms_alley else R.drawable.charms_castle
         Theme.Terra -> if (alternate) R.drawable.terra_grotto else R.drawable.terra
-        else -> if (alternate) R.drawable.works_train else R.drawable.works_sunset
+        else -> if (alternate) R.drawable.works_dam else R.drawable.works_steel
     }
     Image(ImageBitmap.imageResource(art), null, modifier, contentScale = ContentScale.Crop,
         filterQuality = FilterQuality.None, alpha = alpha)
@@ -109,22 +109,22 @@ val LocalAlternate = staticCompositionLocalOf { false }
                 drawCircle(theme.accent.copy(.65f), 2.dp.toPx(), Offset(center.x + side * 21.dp.toPx(), top + 2.dp.toPx()))
             }
         } else {
-            val step = 30.dp.toPx()
-            val ink = theme.muted.copy(.09f)
-            for (x in 0..(w / step).toInt()) {
-                for (y in 0..(h / step).toInt()) {
-                    val p = Offset((x + .5f) * step, (y + .5f) * step)
-                    if (p.y > h - step) continue
-                    drawLine(ink, p - Offset(3.dp.toPx(), 0f), p + Offset(3.dp.toPx(), 0f), 1.dp.toPx())
-                    drawLine(ink, p - Offset(0f, 3.dp.toPx()), p + Offset(0f, 3.dp.toPx()), 1.dp.toPx())
+            val origin = Offset(center.x, h * .38f)
+            val rays = Brush.radialGradient(listOf((if (alternate) theme.outline else theme.action).copy(.38f),
+                Color.Transparent), origin, radius)
+            val path = Path()
+            for (i in 0 until 24) {
+                path.moveTo(origin.x, origin.y)
+                for (j in 0..1) {
+                    val angle = (i + j * .42) * Math.PI / 12
+                    path.lineTo(origin.x + radius * kotlin.math.cos(angle).toFloat(),
+                        origin.y + radius * kotlin.math.sin(angle).toFloat())
                 }
+                path.close()
             }
-            val tick = 9.dp.toPx()
-            for (i in 1 until (w / tick).toInt()) {
-                val height = if (i % 5 == 0) tick else tick * .4f
-                drawLine(if (i % 5 == 0) theme.accent else theme.outline,
-                    Offset(i * tick, h - tick), Offset(i * tick, h - tick - height), 1.dp.toPx())
-            }
+            drawPath(path, rays)
+            drawRect(Brush.verticalGradient(0f to theme.paper, .21f to Color.Transparent,
+                .65f to Color.Transparent, 1f to theme.paper))
         }
     }
 }
@@ -154,7 +154,7 @@ val LocalAlternate = staticCompositionLocalOf { false }
         Theme.Frost -> if (other) "Лунный сад" else "Зимнее окно"
         Theme.Charms -> if (other) "Косой переулок" else "Хогвартс"
         Theme.Terra -> if (other) "Кристальный грот" else "Ночной лес"
-        else -> if (other) "ЭЛЕКТРИЧКА" else "ПРОМЗОНА"
+        else -> if (other) "ДНЕПРОСТРОЙ" else "ПЕРВАЯ ПЛАВКА"
     }
     if (theme == Theme.Terra && !compact) {
         Crossfade(other, modifier.clickable(role = Role.Button, onClickLabel = "Сменить локацию") {
@@ -182,26 +182,24 @@ val LocalAlternate = staticCompositionLocalOf { false }
             }
         }
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(.82f))))
-        if (!compact) Canvas(Modifier.matchParentSize()) {
-            if (frost) {
-                for (i in 1..6) {
-                    val x = size.width * i / 24f
-                    val y = size.height * (.55f - i * .046f)
-                    val r = (if (i % 3 == 1) 5 else 2).dp.toPx()
-                    glint(x, y, r); glint(size.width - x, y, r)
-                }
-            } else if (theme == Theme.Works) {
-                val step = 16.dp.toPx()
-                for (i in 1 until (size.width / step).toInt()) {
-                    drawRect(Color.Black.copy(.8f), Offset(i * step, 6.dp.toPx()), Size(9.dp.toPx(), 5.dp.toPx()))
-                }
+        if (frost && !compact) Canvas(Modifier.matchParentSize()) {
+            for (i in 1..6) {
+                val x = size.width * i / 24f
+                val y = size.height * (.55f - i * .046f)
+                val r = (if (i % 3 == 1) 5 else 2).dp.toPx()
+                glint(x, y, r); glint(size.width - x, y, r)
             }
         }
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(name, Modifier.weight(1f), color = Color.White, maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                fontFamily = theme.titleFont, fontSize = if (theme == Theme.Works) 13.sp else 17.sp)
+            val works = theme == Theme.Works
+            Box(Modifier.weight(1f)) {
+                Text(name, if (works) Modifier.background(ActionFill).padding(horizontal = 7.dp, vertical = 3.dp)
+                    else Modifier, color = Color.White, maxLines = 1,
+                    fontWeight = if (works) androidx.compose.ui.text.font.FontWeight.Black else null,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    fontFamily = theme.titleFont, fontSize = if (works) 14.sp else 17.sp)
+            }
             Text(if (other) "02 / 02" else "01 / 02", color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
             Icon(Glyph.Right, null, Modifier.size(17.dp), tint = Color.White)
         }
@@ -218,6 +216,13 @@ private fun DrawScope.glint(x: Float, y: Float, r: Float) {
 @Composable fun Ornament(modifier: Modifier) {
     val theme = LocalTheme.current
     if (!theme.illustrated) return
+    if (theme == Theme.Works) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            HorizontalDivider(thickness = 4.dp, color = theme.action)
+            WorksMark(Modifier.fillMaxHeight().aspectRatio(1f))
+        }
+        return
+    }
     if (theme == Theme.Terra) {
         Box(modifier, contentAlignment = Alignment.Center) {
             HorizontalDivider(color = Line)
@@ -248,12 +253,6 @@ private fun DrawScope.glint(x: Float, y: Float, r: Float) {
                 drawCircle(theme.accent, unit * .16f, Offset(center.x + side * unit, center.y))
             }
             glint(center.x, center.y, unit * .56f)
-        } else {
-            val step = unit * .72f
-            for (x in 0 until (size.width / step).toInt()) for (y in -1..1) {
-                drawCircle(if (x < 2) theme.accent else theme.outline.copy(.6f), unit * .18f,
-                    Offset((x + .5f) * step, center.y + y * step))
-            }
         }
     }
 }
@@ -272,12 +271,8 @@ private fun DrawScope.glint(x: Float, y: Float, r: Float) {
                 .border(1.dp, Brush.linearGradient(listOf(rim.copy(.75f), rim.copy(.12f), rim.copy(.55f))), shape)
         }
         Theme.Works -> border(1.dp, if (highlighted) theme.action else theme.line, shape).drawBehind {
-            val step = 5.dp.toPx()
-            for (i in 1..3) {
-                val x = size.width - (i + 1) * step
-                drawLine(if (highlighted) theme.accent else theme.outline, Offset(x, step * .6f),
-                    Offset(x - step * .6f, step * 1.55f), 1.5.dp.toPx())
-            }
+            drawRect(theme.action, size = Size(4.dp.toPx(), size.height))
+            if (highlighted) drawRect(theme.accent, size = Size(4.dp.toPx(), size.height * .24f))
         }
         else -> this
     }

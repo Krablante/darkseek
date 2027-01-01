@@ -34,12 +34,16 @@ import kotlinx.coroutines.flow.collectLatest
     }
     Canvas(Modifier.fillMaxSize().graphicsLayer()) {
         if (frame < 0) return@Canvas
-        val width = if (theme == Theme.Frost || theme == Theme.Works) 160 else 200
+        val width = when (theme) {
+            Theme.Frost -> 160
+            Theme.Works -> 240
+            else -> 200
+        }
         scale(size.width / width, size.height / (width / 2), Offset.Zero) {
             when (theme) {
                 Theme.Terra -> if (alternate) grotto(frame) else forest(frame)
                 Theme.Frost -> frost(frame, alternate)
-                Theme.Works -> if (alternate) train(frame) else factory(frame)
+                Theme.Works -> if (alternate) dam(frame) else steel(frame)
                 Theme.Charms -> if (alternate) alley(frame) else castle(frame)
                 else -> Unit
             }
@@ -179,60 +183,59 @@ private fun DrawScope.frost(t: Int, garden: Boolean) {
     spark(132, 28, (t + 23) % 49, snow)
 }
 
-private fun DrawScope.factory(t: Int) {
-    for (i in 0..3) {
-        val x = when (i) { 0 -> 43; 1 -> 60; 2 -> 34; else -> 125 }
-        val y = when (i) { 0 -> 17; 1 -> 27; 2 -> 22; else -> 29 }
-        if ((t + i * 4) % 22 < 5) block(x - 1, y - 1, Color(0xffff4931), 2)
-        for (j in 0..3) {
-            val age = (t + i * 3 + j * 8) % 32
-            val left = x - age - 2
-            val top = y - 4 - age / 3
-            val smoke = Color(0xff201c35).copy((32 - age) / 52f)
-            block(left, top, smoke, 5 + age / 4, 3)
-            block(left + 1, top - 1, smoke, 3 + age / 4)
-        }
-    }
-    for (i in 0..9) {
-        val phase = (t + i * 9) % 20
-        block(84 + i * 11 % 24 + phase / 3, 59 + i, gold.copy((20 - phase) / 25f), 5)
-    }
-    // Restore the sky behind the scarf painted in the still cover.
-    block(85, 34, Color(0xffffd083), 10, 2)
-    for (d in 0..13) {
-        val wave = kotlin.math.abs((t + 14 - d) % 14 - 7) - 3
-        block(96 - d, 36 - d / 6 + wave * d / 14, Color(0xffd8323d), 1, 2)
+private fun DrawScope.banner(t: Int, x: Int, y: Int) {
+    for (i in 10..28) {
+        val wave = kotlin.math.sin((i - t * 2) * .29).toFloat()
+        val top = y + (wave * i / 11).toInt()
+        block(x + i, top, if (wave < -.4f) Color(0xff931923) else Color(0xffc42120), 1, 10)
+        if (wave > .5f) block(x + i, top, Color(0xffec5225), 1, 2)
     }
 }
 
-private fun DrawScope.train(t: Int) {
-    // Clear the parked blades before drawing rain and the moving pair.
-    for (j in 0..5) {
-        block(106 + j, 38 - j, Color(0xff404b64))
-        block(123 + j, 38 - j, Color(0xff404b64))
+private fun DrawScope.steel(t: Int) {
+    banner(t, 129, 17)
+    for (i in 0..11) {
+        val age = (t + i * 5) % 23
+        val x = (if (i < 6) 96 else 192) + age
+        val y = (if (i < 6) 24 else 17) - age / 2 - i % 4
+        block(x, y, Color(0xff101922).copy((23 - age) / 32f), 5 + age / 3, 4)
     }
-    for (i in 0 until 42) {
-        val y = (i * 17 + t * (3 + i % 3)) % 68
-        val x = (i * 41 + 160 - y / 3) % 160
-        block(x, y, ice.copy(.4f), 1, 2)
-        block(x - 1, y + 2, ice.copy(.25f))
+    for (i in 0..9) {
+        val d = (t * 3 + i * 7) % 36
+        block(155 - d / 4 + i % 4, 46 + d, if (i % 2 == 0) gold else Color.White, 1, 5)
     }
-    val sweep = (8 - kotlin.math.abs(t % 35 - 8)).coerceAtLeast(0)
-    for (pane in 0..1) {
-        val x = 108 + pane * 17
-        for (j in 0..8) {
-            block(x + (sweep - 4) * j / 6, 38 - j + kotlin.math.abs(sweep - 4) * j / 12,
-                Color(0xff111426), if (j < 3) 2 else 1)
+    // Sparks fan out from the pool, then fall back under gravity.
+    for (i in 0..34) {
+        val age = (t + i * 7) % 19
+        val x = 148 + (i % 9 - 4) * age / 2
+        val y = 84 - age * (14 + i % 6 - age) / 3
+        if (y <= 85) block(x, y, if (age < 9) Color.White else ember, 1, 2)
+    }
+    spark(58, 17, t % 56, gold)
+    spark(42, 24, (t + 51) % 56, gold)
+}
+
+private val spillways = intArrayOf(10, 22, 36, 52, 71, 94, 121)
+
+private fun DrawScope.dam(t: Int) {
+    banner(t, 117, 5)
+    for (x in spillways) {
+        val top = 62 - x / 6
+        val height = 10 + x / 3
+        for (i in 0..4) {
+            val d = (t * 3 + i * 7 + x) % (height - 6)
+            val u = x + 4 + i * x / 36 - d / 7
+            block(u, top + 6 + d, ice.copy(.84f), 1, 2 + x / 30)
+            val spray = (t + i * 3 + x) % 9
+            block(u - spray, top + height - spray * (8 - spray) / 4, Color.White, 2, 2)
         }
-        val length = (t * 3 + pane * 5) % 18
-        block(105 + pane * 25 - length / 2, 51, gold.copy((18 - length) / 24f), length + 1)
     }
-    val arc = t % 63
-    spark(91, 12, arc, Color(0xff8ccfff))
-    if (arc in 4..12) for (i in 0..4) {
-        val d = arc - 4
-        block(91 + d * (i - 2), 12 + d * d / 6 - d * (i % 3), ice.copy(1f - d / 10f))
+    for (i in 0..15) {
+        val phase = (t + i * 7) % 22
+        block(20 + i * 31 % 87 - phase, 94 + i, ice.copy((22 - phase) / 30f), 7)
     }
+    spark(53, 32, t % 42, gold)
+    spark(113, 15, (t + 15) % 49, gold)
 }
 
 private fun DrawScope.castle(t: Int) {
