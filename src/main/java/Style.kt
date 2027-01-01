@@ -115,7 +115,7 @@ object Glyph {
     val chip = clip(shape).background(color)
     return when (theme) {
         Theme.Terra -> chip.slotFrame(active)
-        Theme.Frost -> chip.panelFinish(shape, active)
+        Theme.Frost, Theme.Charms -> chip.panelFinish(shape, active)
         Theme.Works -> chip.border(1.dp, if (active) Accent else Line, shape)
         else -> chip
     }

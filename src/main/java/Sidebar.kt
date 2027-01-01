@@ -81,7 +81,7 @@ import kotlinx.coroutines.*
                         .heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
                         Ornament(Modifier.padding(end = 8.dp).size(32.dp, 11.dp))
                         Text(if (theme == Theme.Works) date.uppercase() else date, Modifier.weight(1f),
-                            color = if (theme.illustrated) Accent else Muted, fontSize = if (theme == Theme.Frost) 16.sp else 13.sp,
+                            color = if (theme.illustrated) Accent else Muted, fontSize = if (theme == Theme.Frost || theme == Theme.Charms) 16.sp else 13.sp,
                             fontFamily = if (theme.illustrated) theme.titleFont else null, fontWeight = FontWeight.Medium)
                         if (first) Action(if (manage) Glyph.Check else Glyph.List, if (manage) "Готово" else "Управление чатами",
                             if (manage) Accent else Muted, diameter = 40.dp) {

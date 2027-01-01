@@ -20,13 +20,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.booleanPreferencesKey
 
-val Theme.illustrated get() = this == Theme.Frost || this == Theme.Works
+val Theme.illustrated get() = this == Theme.Frost || this == Theme.Works || this == Theme.Charms
 val Theme.artKey get() = booleanPreferencesKey("art_$id")
 val LocalAlternate = staticCompositionLocalOf { false }
 
 @Composable private fun PixelScene(theme: Theme, alternate: Boolean, modifier: Modifier, alpha: Float = 1f) {
     val art = when (theme) {
         Theme.Frost -> if (alternate) R.drawable.frost_garden else R.drawable.frost_window
+        Theme.Charms -> if (alternate) R.drawable.charms_alley else R.drawable.charms_castle
         else -> if (alternate) R.drawable.works_train else R.drawable.works_sunset
     }
     Image(ImageBitmap.imageResource(art), null, modifier, contentScale = ContentScale.Crop,
@@ -51,14 +52,22 @@ val LocalAlternate = staticCompositionLocalOf { false }
     val theme = LocalTheme.current
     if (!theme.illustrated) return
     val alternate = LocalAlternate.current
+    val candles = if (theme == Theme.Charms) ImageBitmap.imageResource(R.drawable.charms_candles) else null
     Canvas(modifier) {
         val w = size.width
         val h = size.height
         val radius = minOf(w, h) * .84f
         if (h < 120.dp.toPx() || radius < 1f) return@Canvas
-        val light = if (alternate) theme.accent else theme.action
+        val light = if (theme == Theme.Charms) Color(0xffc7661d) else if (alternate) theme.accent else theme.action
         drawRect(Brush.radialGradient(listOf(light.copy(.24f), Color.Transparent), center, minOf(radius, h / 2)))
-        if (theme == Theme.Frost) {
+        if (candles != null) {
+            if (h >= 370.dp.toPx()) {
+                val width = minOf(w, h * .86f, 560.dp.toPx()).toInt()
+                drawImage(candles, dstOffset = androidx.compose.ui.unit.IntOffset((w.toInt() - width) / 2, 0),
+                    dstSize = androidx.compose.ui.unit.IntSize(width, width * candles.height / candles.width),
+                    filterQuality = FilterQuality.None)
+            }
+        } else if (theme == Theme.Frost) {
             val random = kotlin.random.Random(if (alternate) 29 else 17)
             repeat(90) { i ->
                 val x = random.nextFloat() * w
@@ -102,11 +111,15 @@ val LocalAlternate = staticCompositionLocalOf { false }
     val theme = LocalTheme.current
     val frost = theme == Theme.Frost
     val other = LocalAlternate.current
-    val name = if (frost) { if (other) "Лунный сад" else "Зимнее окно" }
-        else if (other) "Электричка" else "Промзона"
+    val name = when (theme) {
+        Theme.Frost -> if (other) "Лунный сад" else "Зимнее окно"
+        Theme.Charms -> if (other) "Косой переулок" else "Хогвартс"
+        else -> if (other) "ЭЛЕКТРИЧКА" else "ПРОМЗОНА"
+    }
     val frame = when {
         compact -> Inset
         frost -> RoundedCornerShape(46, 46, 9, 9)
+        theme == Theme.Charms -> RoundedCornerShape(26, 26, 6, 6)
         else -> CutCornerShape(topStart = 18.dp, bottomEnd = 18.dp)
     }
     Box(modifier.clip(frame).border(1.dp, Accent.copy(alpha = .52f), frame)
@@ -123,7 +136,7 @@ val LocalAlternate = staticCompositionLocalOf { false }
                     val r = (if (i % 3 == 1) 5 else 2).dp.toPx()
                     glint(x, y, r); glint(size.width - x, y, r)
                 }
-            } else {
+            } else if (theme == Theme.Works) {
                 val step = 16.dp.toPx()
                 for (i in 1 until (size.width / step).toInt()) {
                     drawRect(Color.Black.copy(.8f), Offset(i * step, 6.dp.toPx()), Size(9.dp.toPx(), 5.dp.toPx()))
@@ -132,9 +145,9 @@ val LocalAlternate = staticCompositionLocalOf { false }
         }
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (frost) name else name.uppercase(), Modifier.weight(1f), color = Color.White, maxLines = 1,
+            Text(name, Modifier.weight(1f), color = Color.White, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                fontFamily = theme.titleFont, fontSize = if (frost) 17.sp else 13.sp)
+                fontFamily = theme.titleFont, fontSize = if (theme == Theme.Works) 13.sp else 17.sp)
             Text(if (other) "02 / 02" else "01 / 02", color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
             Icon(Glyph.Right, null, Modifier.size(17.dp), tint = Color.White)
         }
@@ -153,7 +166,15 @@ private fun DrawScope.glint(x: Float, y: Float, r: Float) {
     if (!theme.illustrated) return
     Canvas(modifier) {
         val unit = minOf(size.height / 2, size.width / 6)
-        if (theme == Theme.Frost) {
+        if (theme == Theme.Charms) {
+            for (side in listOf(-1, 1)) {
+                val end = center.x + side * unit * 1.2f
+                drawLine(theme.outline, Offset(end, center.y), Offset(if (side == 1) size.width else 0f, center.y), 1.dp.toPx())
+                drawCircle(theme.accent, unit * .21f, Offset(end, center.y))
+                drawLine(theme.accent, center - Offset(0f, unit * .92f), center + Offset(side * unit * .55f, 0f), 1.dp.toPx())
+                drawLine(theme.accent, center + Offset(0f, unit * .92f), center + Offset(side * unit * .55f, 0f), 1.dp.toPx())
+            }
+        } else if (theme == Theme.Frost) {
             for (side in listOf(-1, 1)) {
                 val x = center.x + side * unit * 1.6f
                 val edge = if (side == 1) size.width else 0f
@@ -179,6 +200,11 @@ private fun DrawScope.glint(x: Float, y: Float, r: Float) {
 @Composable fun Modifier.panelFinish(shape: Shape, highlighted: Boolean = false): Modifier {
     val theme = LocalTheme.current
     return when (theme) {
+        Theme.Charms -> {
+            val brass = if (highlighted) theme.accent else theme.outline
+            background(Brush.verticalGradient(listOf(brass.copy(.08f), Color.Transparent, Color.Black.copy(.16f))))
+                .border(1.dp, Brush.linearGradient(listOf(brass, theme.line, brass, theme.line)), shape)
+        }
         Theme.Frost -> {
             val rim = if (highlighted) Color(0xffedb9db) else Color(0xffb8add6)
             background(Brush.linearGradient(listOf(rim.copy(.16f), Color.Transparent, Color(0xff903560).copy(.27f))))

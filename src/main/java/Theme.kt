@@ -39,14 +39,18 @@ enum class Theme(
     Terra("terra", "Терра",
         Color(0xff0f1736), Color(0xff141f48), Color(0xff1e3068), Color(0xff2c4389), Color(0xff5474c4),
         Color(0xfffff9e9), Color(0xffc5d5ff), Color(0xffffdb73), Color(0xff287443), Color(0xff244c44),
-        Color(0xff92afff), Color(0xffffaaa1), 6, 4, 7);
+        Color(0xff92afff), Color(0xffffaaa1), 6, 4, 7),
+    Charms("charms", "Чары",
+        Color(0xff151015), Color(0xff20171a), Color(0xff30201c), Color(0xff442b22), Color(0xff755039),
+        Color(0xfffff2d9), Color(0xffd9c1a3), Color(0xffffd183), Color(0xff247059), Color(0xff16453b),
+        Color(0xffca995d), Color(0xffff9f91), 16, 10, 18);
 
     val groupShape = RoundedCornerShape(radius.dp)
     val insetShape = RoundedCornerShape(inset.dp)
     val composerShape = RoundedCornerShape(composer.dp)
     val bubble = RoundedCornerShape((radius - 1).dp, (radius - 1).dp, (radius / 3 + 1).dp, (radius - 1).dp)
     val titleFont get() = when (this) {
-        Frost -> FontFamily.Serif
+        Frost, Charms -> FontFamily.Serif
         Works, Terra -> FontFamily.Monospace
         else -> null
     }

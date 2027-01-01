@@ -32,7 +32,7 @@ import kotlin.math.roundToInt
     Row(Modifier.padding(start = 10.dp, top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Ornament(Modifier.padding(end = 8.dp).size(30.dp, 11.dp))
         Text(if (theme == Theme.Works) label.uppercase() else label,
-            fontSize = if (theme == Theme.Frost) 17.sp else 14.sp,
+            fontSize = if (theme == Theme.Frost || theme == Theme.Charms) 17.sp else 14.sp,
             fontWeight = FontWeight.Medium, fontFamily = theme.titleFont, color = if (theme.illustrated) Accent else Muted)
     }
     Column(Modifier.fillMaxWidth().clip(Round).background(Panel).slotFrame().panelFinish(Round).padding(horizontal = 16.dp, vertical = 9.dp), content = body)
