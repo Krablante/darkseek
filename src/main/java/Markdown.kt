@@ -112,7 +112,9 @@ private val markdownSyntax = Regex("""[\n`*_~#<>\[\\]|^\s*(?:[-+]|\d+[.)])\s""")
             if (block == null) break
             Column(Modifier.fillMaxWidth().padding(top = if (prose.isBlank()) 0.dp else gap).clip(Inset).background(theme.codePaper)) {
                 Row(Modifier.fillMaxWidth().background(Raised).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(block.groupValues[1].ifBlank { "Код" }, Modifier.weight(1f), color = Ink, fontSize = 13.sp)
+                    Ornament(Modifier.padding(end = 8.dp).size(27.dp, 11.dp))
+                    Text(block.groupValues[1].ifBlank { "Код" }, Modifier.weight(1f), color = if (theme.illustrated) Accent else Ink,
+                        fontFamily = if (theme.illustrated) theme.titleFont else null, fontSize = 13.sp)
                     Action(Glyph.Copy, "Копировать код", Muted, diameter = 40.dp) {
                         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("code", block.groupValues[2]))
                     }

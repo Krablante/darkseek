@@ -52,7 +52,8 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = theme == Theme.White
                 }
             }
-            CompositionLocalProvider(LocalTheme provides theme) {
+            val alternate = theme.illustrated && prefs[theme.artKey] == true
+            CompositionLocalProvider(LocalTheme provides theme, LocalAlternate provides alternate) {
                 Home(model, prefs)
             }
         }
@@ -176,12 +177,15 @@ class MainActivity : ComponentActivity() {
             val short = maxHeight < 185.deviceDp
             val header = 50.dp.coerceAtLeast(42.deviceDp)
             val available = if (short) maxHeight else maxHeight - header
-            val terra = LocalTheme.current == Theme.Terra
+            val theme = LocalTheme.current
+            val terra = theme == Theme.Terra
+            if (!short && vm.messages.isNotEmpty()) ArtworkStrip(Modifier.fillMaxWidth().height(header + 28.dp))
             Column(Modifier.fillMaxSize()) {
                 if (!short) Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).heightIn(min = header), verticalAlignment = Alignment.CenterVertically) {
                     Action(Glyph.Menu, "История", enabled = !vm.voice.active) { scope.launch { drawer.open() } }
                     if (terra && vm.chat.title.isNotBlank()) Turf(Modifier.size(21.dp))
                     Text(vm.chat.title, Modifier.weight(1f).padding(horizontal = 5.dp), maxLines = 1,
+                        fontFamily = if (theme.illustrated) theme.titleFont else null,
                         overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     Action(Glyph.NewChat, "Новый чат", enabled = !vm.busy) { vm.open() }
                     Box {
@@ -198,19 +202,31 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                    if (vm.messages.isEmpty()) Backdrop(Modifier.matchParentSize())
                     if (vm.messages.isEmpty()) BoxWithConstraints(Modifier.align(Alignment.Center).offset { IntOffset(0, -lift() / 2) }) {
                         val showPrompt = maxHeight >= 190.dp
                         val sceneHeight = maxHeight - 190.dp
                         if (maxHeight >= 120.dp) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (terra) Turf(Modifier.size(48.dp)) else Whale(Modifier.size(62.dp), "DeepSeek")
-                            Text("Чем могу помочь?", fontFamily = LocalTheme.current.titleFont,
+                            when {
+                                terra -> Turf(Modifier.size(48.dp))
+                                theme.illustrated -> {
+                                    if (sceneHeight >= 110.dp) {
+                                        Cover(vm, Modifier.padding(horizontal = 18.dp)
+                                            .widthIn(max = minOf(510.dp, sceneHeight * 2)).fillMaxWidth().aspectRatio(2f))
+                                    }
+                                    Ornament(Modifier.padding(top = 14.dp).size(112.dp, 14.dp))
+                                }
+                                else -> Whale(Modifier.size(62.dp), "DeepSeek")
+                            }
+                            Text(if (theme == Theme.Works) "ЧЕМ МОГУ ПОМОЧЬ?" else "Чем могу помочь?", fontFamily = theme.titleFont,
                                 fontSize = 22.sp, fontWeight = FontWeight.Medium,
                                 letterSpacing = (-.45).sp, modifier = Modifier.padding(top = 10.dp))
                             if (showPrompt) {
                                 val custom = vm.chat.prompt != null
                                 val tint = if (custom) Accent else Muted
-                                Row(Modifier.padding(top = 12.dp).clip(if (terra) Inset else CircleShape)
-                                    .background(if (custom) Selected else Panel).slotFrame(custom)
+                                val chip = if (terra || theme == Theme.Works) Inset else CircleShape
+                                Row(Modifier.padding(top = 12.dp).clip(chip)
+                                    .background(if (custom) Selected else Panel).slotFrame(custom).panelFinish(chip, custom)
                                     .clickable(enabled = !vm.voice.active && !vm.busy, role = Role.Button) { vm.editPrompt(forChat = true) }
                                     .heightIn(min = 38.dp).padding(horizontal = 14.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

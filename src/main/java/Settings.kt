@@ -28,9 +28,14 @@ import androidx.compose.ui.unit.*
 import kotlin.math.roundToInt
 
 @Composable private fun Group(label: String, body: @Composable ColumnScope.() -> Unit) {
-    Text(label, Modifier.padding(start = 10.dp, top = 18.dp, bottom = 8.dp), fontSize = 14.sp,
-        fontWeight = FontWeight.Medium, fontFamily = LocalTheme.current.titleFont, color = Muted)
-    Column(Modifier.fillMaxWidth().clip(Round).background(Panel).slotFrame().padding(horizontal = 16.dp, vertical = 9.dp), content = body)
+    val theme = LocalTheme.current
+    Row(Modifier.padding(start = 10.dp, top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Ornament(Modifier.padding(end = 8.dp).size(30.dp, 11.dp))
+        Text(if (theme == Theme.Works) label.uppercase() else label,
+            fontSize = if (theme == Theme.Frost) 17.sp else 14.sp,
+            fontWeight = FontWeight.Medium, fontFamily = theme.titleFont, color = if (theme.illustrated) Accent else Muted)
+    }
+    Column(Modifier.fillMaxWidth().clip(Round).background(Panel).slotFrame().panelFinish(Round).padding(horizontal = 16.dp, vertical = 9.dp), content = body)
 }
 
 @Composable private fun PreferenceChip(text: String, active: Boolean, choose: () -> Unit) {
@@ -315,6 +320,11 @@ import kotlin.math.roundToInt
     val percent = interfacePercent(size, manual)
     Group("Внешний вид") {
         ThemePicker { vm.set(themeKey, it.id) }
+        if (LocalTheme.current.illustrated) {
+            Cover(vm, Modifier.fillMaxWidth().height(92.dp), compact = true)
+            Text("Нажмите на картинку, чтобы сменить иллюстрацию", Modifier.padding(vertical = 8.dp),
+                fontSize = 13.sp, color = Muted)
+        }
         // Only remeasure the preview as the thumb moves. Apply to the app on release.
         val previewHeight = with(LocalDeviceDensity.current) { 31.sp.toDp().value.roundToInt() + 68 }
         Box(Modifier.fillMaxWidth().height(previewHeight.deviceDp).clip(Inset).background(Paper),

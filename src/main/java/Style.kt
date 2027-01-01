@@ -110,6 +110,13 @@ object Glyph {
 
 @Composable fun Modifier.pill(active: Boolean): Modifier {
     val color by animateColorAsState(if (active) Selected else Raised, tween(155), label = "selection")
-    return if (LocalTheme.current == Theme.Terra) clip(Inset).background(color).slotFrame(active)
-        else clip(CircleShape).background(color)
+    val theme = LocalTheme.current
+    val shape = if (theme == Theme.Terra || theme == Theme.Works) Inset else CircleShape
+    val chip = clip(shape).background(color)
+    return when (theme) {
+        Theme.Terra -> chip.slotFrame(active)
+        Theme.Frost -> chip.panelFinish(shape, active)
+        Theme.Works -> chip.border(1.dp, if (active) Accent else Line, shape)
+        else -> chip
+    }
 }

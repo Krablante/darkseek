@@ -61,6 +61,7 @@ import kotlinx.coroutines.*
             Icon(Glyph.NewChat, "Новый чат", Modifier.size(21.dp))
         }
     }
+    val theme = LocalTheme.current
     val today = LocalDate.now()
     val groups = remember(results, today) { results.groupBy {
         val day = Instant.ofEpochMilli(it.updated).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -78,7 +79,10 @@ import kotlinx.coroutines.*
                 item(key = date) {
                     Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 12.dp, top = 6.dp)
                         .heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(date, Modifier.weight(1f), color = Muted, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Ornament(Modifier.padding(end = 8.dp).size(32.dp, 11.dp))
+                        Text(if (theme == Theme.Works) date.uppercase() else date, Modifier.weight(1f),
+                            color = if (theme.illustrated) Accent else Muted, fontSize = if (theme == Theme.Frost) 16.sp else 13.sp,
+                            fontFamily = if (theme.illustrated) theme.titleFont else null, fontWeight = FontWeight.Medium)
                         if (first) Action(if (manage) Glyph.Check else Glyph.List, if (manage) "Готово" else "Управление чатами",
                             if (manage) Accent else Muted, diameter = 40.dp) {
                             focus.clearFocus(); manage = !manage
@@ -90,7 +94,8 @@ import kotlinx.coroutines.*
                     fun actions() { focus.clearFocus(); menu = true }
                     val current = chat.id == vm.chat.id
                     Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp).clip(Inset)
-                        .background(if (current) Raised else Color.Transparent).semantics { selected = current }
+                        .background(if (current) Raised else Color.Transparent)
+                        .then(if (current) Modifier.panelFinish(Inset, true) else Modifier).semantics { selected = current }
                         .combinedClickable(enabled = !vm.busy,
                         onLongClickLabel = "Действия с чатом", onLongClick = ::actions,
                         onClick = { if (manage) actions() else { vm.open(chat.id); close() } })
@@ -113,14 +118,17 @@ import kotlinx.coroutines.*
             }
         }
         HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = Raised)
-        Row(Modifier.fillMaxWidth().background(HistoryBackground)
-            .clickable(onClickLabel = "Настройки") { close(); vm.settings = true }
-            .padding(start = if (vm.avatar == null) 20.dp else 14.dp, end = 24.dp).heightIn(min = 60.dp),
-            horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-            vm.avatar?.let { Avatar(it, 34.dp) }
-            Text(displayName.ifBlank { "Настройки" }, Modifier.weight(1f),
-                color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Icon(Glyph.Settings, "Настройки", Modifier.size(21.dp), tint = Muted)
+        Box {
+            ArtworkStrip(Modifier.matchParentSize(), footer = true)
+            Row(Modifier.fillMaxWidth()
+                .clickable(onClickLabel = "Настройки") { close(); vm.settings = true }
+                .padding(start = if (vm.avatar == null) 20.dp else 14.dp, end = 24.dp).heightIn(min = 60.dp),
+                horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                vm.avatar?.let { Avatar(it, 34.dp) }
+                Text(displayName.ifBlank { "Настройки" }, Modifier.weight(1f),
+                    color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Glyph.Settings, "Настройки", Modifier.size(21.dp), tint = Muted)
+            }
         }
     }
     remove?.let { Confirm("Удалить чат со всеми вариантами?", { remove = null }) { vm.remove(it.id) } }

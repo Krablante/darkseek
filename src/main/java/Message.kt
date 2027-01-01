@@ -54,10 +54,14 @@ import androidx.compose.ui.window.DialogProperties
         if (!m.user && m.thought.isNotBlank() && stage.isEmpty()) {
             val thinking = ongoing && m.text.isEmpty()
             val angle = animateFloatAsState(if (expanded) 180f else 0f, tween(180), label = "reasoning")
-            Row(Modifier.clip(Inset).clickable { if (!expanded) onExpand(); expanded = !expanded }.heightIn(min = 34.dp),
+            val illustrated = LocalTheme.current.illustrated
+            Row(Modifier.clip(Inset).then(if (illustrated) Modifier.background(if (expanded) Selected else Panel) else Modifier)
+                .clickable { if (!expanded) onExpand(); expanded = !expanded }.heightIn(min = 34.dp)
+                .padding(horizontal = if (illustrated) 10.dp else 0.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Glyph.Think, null, Modifier.size(16.dp), tint = if (thinking) Accent else Muted)
-                Text(if (thinking) "Думаю…" else "Размышления · ${m.seconds} с", color = Muted, fontSize = 13.sp)
+                Icon(Glyph.Think, null, Modifier.size(16.dp), tint = if (thinking || illustrated) Accent else Muted)
+                Text(if (thinking) "Думаю…" else "Размышления · ${m.seconds} с", color = if (expanded && illustrated) Accent else Muted,
+                    fontFamily = if (illustrated) LocalTheme.current.titleFont else null, fontSize = 13.sp)
                 Icon(Glyph.Expand, null, Modifier.size(15.dp).graphicsLayer { rotationZ = angle.value }, tint = Muted)
             }
             AnimatedVisibility(expanded, enter = expandVertically(tween(190), expandFrom = Alignment.Top) + fadeIn(tween(150)),
@@ -70,6 +74,7 @@ import androidx.compose.ui.window.DialogProperties
                 var full by remember { mutableStateOf(false) }
                 val long = m.text.length > 450 || m.text.count { it == '\n' } > 9
                 Column(Modifier.widthIn(max = 340.deviceDp).clip(LocalTheme.current.bubble).background(Raised).slotFrame()
+                    .panelFinish(LocalTheme.current.bubble, highlighted = true)
                     .combinedClickable(onLongClick = { menu = true }, onClick = {
                         if (long) { if (!full) onExpand(); full = !full } else menu = true
                     })
@@ -99,10 +104,14 @@ import androidx.compose.ui.window.DialogProperties
         if (m.status.isNotEmpty()) Text(m.status, color = if (m.status == "Остановлено") Muted else Danger, fontSize = 14.sp)
         if (!ongoing && (!m.user || siblings.size > 1)) FlowRow(Modifier.padding(top = 3.dp)) {
             if (!m.user) {
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Action(Glyph.Copy, "Копировать", Muted, m.text.isNotEmpty(), 44.dp) { copy(m.text) }
                     Action(Glyph.Retry, "Повторить", Muted, !vm.busy, 44.dp) { vm.send(m) }
                     Action(Glyph.More, "Действия с ответом", Muted, diameter = 44.dp) { menu = true }
+                    if (siblings.size == 1 && LocalTheme.current.illustrated) {
+                        Spacer(Modifier.weight(1f))
+                        Ornament(Modifier.size(76.dp, 14.dp))
+                    }
                 }
             }
             if (siblings.size > 1) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -166,7 +175,7 @@ private val paragraphBreak = Regex("""\r?\n(?:[ \t]*\r?\n)+""")
     val paragraphs = remember(text) { text.trim().split(paragraphBreak) }
     val gap = with(LocalDensity.current) { (size * .55f).chatSp.toDp() }
     SelectionContainer {
-        val rule = Line
+        val rule = if (LocalTheme.current.illustrated) Accent else Line
         Column(Modifier.padding(start = 8.dp, bottom = gap).drawBehind {
             drawLine(rule, Offset.Zero, Offset(0f, this.size.height), 2.dp.toPx(), StrokeCap.Round)
         }.padding(start = 13.dp), verticalArrangement = Arrangement.spacedBy(gap)) {

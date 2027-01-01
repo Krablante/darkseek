@@ -80,7 +80,7 @@ import kotlinx.coroutines.*
     val lines = (fieldSpace / line).toInt().coerceIn(1, 6)
     val inset = if (inline) 3.dp else 5.dp
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = inset).clip(shape)
-        .background(Panel).border(1.dp, edge, shape).padding(inset)) {
+        .background(Panel).border(1.dp, edge, shape).panelFinish(shape, voice.active || focused).padding(inset)) {
         if (!inline) AnimatedVisibility(vm.editing != null) {
             Row(Modifier.fillMaxWidth().background(Raised, Round).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Glyph.Edit, null, Modifier.size(17.dp), tint = Accent)
@@ -114,6 +114,13 @@ import kotlinx.coroutines.*
                     }
                 })
             if (inline) Send(vm, ready)
+            else if (LocalTheme.current == Theme.Works && chat.draft.isNotEmpty()) {
+                val count = remember(chat.draft) { chat.draft.codePointCount(0, chat.draft.length) }
+                Text("$count зн.", Modifier.padding(end = 11.dp).semantics { contentDescription = "Символов: $count" },
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = Accent, fontSize = 12.sp)
+            } else if (LocalTheme.current == Theme.Frost && chat.draft.isEmpty()) {
+                Ornament(Modifier.padding(end = 14.dp).size(44.dp, 13.dp))
+            }
         }
         if (inline) return@Column
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -193,7 +200,8 @@ import kotlinx.coroutines.*
     val sendColor by animateColorAsState(if (ready || vm.streaming) ActionFill else Line, tween(160), label = "send")
     IconButton({ if (vm.streaming) vm.stop() else { keyboard?.hide(); vm.send() } },
         Modifier.size(48.dp.coerceAtLeast(38.deviceDp)), enabled = vm.streaming || ready) {
-        Box(Modifier.size(35.dp).background(sendColor, CircleShape), contentAlignment = Alignment.Center) {
+        val shape = if (LocalTheme.current == Theme.Works) Inset else CircleShape
+        Box(Modifier.size(35.dp).clip(shape).background(sendColor), contentAlignment = Alignment.Center) {
             Crossfade(vm.streaming, animationSpec = tween(150), label = "send or stop") { stop ->
                 Icon(if (stop) Glyph.Stop else Glyph.Up, if (stop) "Остановить" else "Отправить", Modifier.size(20.dp),
                     tint = if (stop || ready) Color.White else Muted)
